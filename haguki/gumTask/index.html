@@ -130,9 +130,9 @@ tr:hover { background: #f9f9f9; }
 
 <div id="projectModal" class="modal">
   <div class="modal-content">
-    <h2 style="margin-top:0;">プロジェクト追加</h2>
+    <h2 style="margin-top:0;">イベント追加</h2>
     <form onsubmit="saveProject(event)">
-      <div class="form-group"><label>プロジェクト名 *</label><input type="text" id="projectName" required></div>
+      <div class="form-group"><label>イベント名 *</label><input type="text" id="projectName" required></div>
       <div class="modal-actions">
         <button type="button" class="secondary" onclick="closeProjectModal()">キャンセル</button>
         <button type="submit">追加</button>
@@ -151,22 +151,22 @@ let tickets = JSON.parse(localStorage.getItem('tickets') || '[]');
 let nextProjectId = parseInt(localStorage.getItem('nextProjectId') || '1');
 let nextId = parseInt(localStorage.getItem('nextId') || '1');
 let currentProjectId = parseInt(localStorage.getItem('currentProjectId') || '0');
-let settingsProjectId = currentProjectId; // 設定画面用の選択プロジェクト
+let settingsProjectId = currentProjectId; // 設定画面用の選択イベント
 let currentView = 'list';
 let editingTicketId = null;
 
 if (projects.length === 0) {
-  projects.push({ id: nextProjectId++, name: 'サンプルプロジェクト', assignees: ['田中', '佐藤', '鈴木'] });
+  projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'] });
   currentProjectId = 1;
   settingsProjectId = 1;
   const today = new Date();
   const fmt = d => d.toISOString().slice(0,10);
   const samples = [
-    { title: '要件定義の作成', status: 'inprogress', priority: 'high', assignee: '田中', startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
-    { title: 'デザインレビュー', status: 'todo', priority: 'medium', assignee: '佐藤', startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
-    { title: 'API実装', status: 'inprogress', priority: 'high', assignee: '鈴木', startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
-    { title: 'テストケース作成', status: 'todo', priority: 'medium', assignee: '田中', startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
-    { title: 'ドキュメント更新', status: 'done', priority: 'low', assignee: '佐藤', startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
+    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignee: 'しなの', startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
+    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
+    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignee: 'まめひなた', startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
+    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignee: 'しなの', startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
+    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
   ];
   samples.forEach(s => {
     tickets.push({ id: nextId++, projectId: 1, description: '', ...s, createdAt: new Date().toISOString() });
@@ -268,19 +268,19 @@ function renderHome() {
   });
 
   let html = `<div class="home-section">
-    <h3>プロジェクト一覧</h3>
-    <button onclick="openProjectModal()" style="margin-bottom:12px;">＋ プロジェクト追加</button>`;
+    <h3>イベント一覧</h3>
+    <button onclick="openProjectModal()" style="margin-bottom:12px;">＋ イベント追加</button>`;
   projects.forEach(p => {
     const count = tickets.filter(t => t.projectId == p.id).length;
     html += `<div class="project-card ${p.id == currentProjectId ? 'active' : ''}" onclick="selectProjectFromHome(${p.id})">
       <strong>${escapeHtml(p.name)}</strong> （課題数: ${count}）
     </div>`;
   });
-  html += `</div><div class="home-section"><h3>今週の課題（全プロジェクト）</h3>`;
+  html += `</div><div class="home-section"><h3>今週の課題（全イベント）</h3>`;
   if (weekTickets.length === 0) {
     html += '<p style="color:#777">今週の課題はありません</p>';
   } else {
-    html += '<table><thead><tr><th>プロジェクト</th><th>件名</th><th>ステータス</th><th>担当者</th><th>期限</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>イベント</th><th>件名</th><th>ステータス</th><th>担当者</th><th>期限</th></tr></thead><tbody>';
     weekTickets.forEach(t => {
       const proj = projects.find(p => p.id == t.projectId);
       html += `<tr>
@@ -519,7 +519,7 @@ function renderSettings() {
     <div class="settings-section">
       <h3>担当者管理</h3>
       <div style="margin-bottom:12px;">
-        プロジェクト選択:
+        イベント選択:
         <select id="settingsProjectSelect" onchange="changeSettingsProject()" style="min-width:180px;">
           ${projects.map(p => `<option value="${p.id}" ${p.id==settingsProjectId?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
         </select>
@@ -539,7 +539,7 @@ function renderSettings() {
       <button class="secondary" onclick="document.getElementById('importFileSettings').click()">データをインポート</button>
     </div>
     <div class="settings-section">
-      <h3>プロジェクト一覧</h3>`;
+      <h3>イベント一覧</h3>`;
   projects.forEach(p => {
     html += `<div style="margin:8px 0;">${escapeHtml(p.name)} ${p.id == currentProjectId ? '<strong>（選択中）</strong>' : ''}</div>`;
   });
