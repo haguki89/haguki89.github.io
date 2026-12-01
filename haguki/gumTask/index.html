@@ -46,7 +46,7 @@ tr:hover { background: #f9f9f9; }
 .ticket:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
 .ticket-title { font-weight: 600; margin-bottom: 6px; line-height: 1.4; }
 .ticket-meta { font-size: 12px; color: #666; }
-.gantt-container { background: white; border-radius: 6px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); overflow-x: auto; }
+.gantt-container { background: white; border-radius: 6px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); overflow-x: auto; position: relative; }
 .gantt-header-months { display: flex; margin-left: 240px; height: 28px; align-items: flex-end; font-size: 13px; font-weight: 600; color: #333; position: relative; }
 .gantt-header-months .month-label { position: absolute; top: 0; font-size: 13px; font-weight: 600; }
 .gantt-header-days { display: flex; margin-left: 240px; font-size: 11px; color: #666; border-bottom: 1px solid #ddd; }
@@ -56,6 +56,7 @@ tr:hover { background: #f9f9f9; }
 .gantt-timeline { flex: 1; position: relative; height: 22px; background: #f8f9fa; border-radius: 2px; min-width: 2240px; }
 .gantt-bar { position: absolute; height: 16px; top: 3px; background: #42a5f5; border-radius: 2px; overflow: hidden; }
 .gantt-progress { height: 100%; background: #1e88e5; }
+.today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #e53935; z-index: 20; pointer-events: none; }
 .form-page { background: white; padding: 24px; border-radius: 6px; max-width: 700px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
 .form-group { margin-bottom: 14px; }
 .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 13.5px; }
@@ -65,7 +66,7 @@ tr:hover { background: #f9f9f9; }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .settings-section, .home-section { background: white; padding: 20px; border-radius: 6px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
 .settings-section h3, .home-section h3 { margin-top: 0; }
-.project-card { padding: 12px; border: 1px solid #eee; border-radius: 6px; margin: 8px 0; cursor: pointer; }
+.project-card { padding: 12px; border: 1px solid #eee; border-radius: 6px; margin: 8px 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
 .project-card:hover { background: #f9f9f9; }
 .project-card.active { border-color: #1b5e20; background: #e8f5e9; }
 .assignee-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -79,17 +80,21 @@ tr:hover { background: #f9f9f9; }
       <svg width="22" height="22" viewBox="0 0 24 24" fill="#1b5e20"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
       gumTask
     </div>
-    <button class="home-btn" onclick="switchView('home')">ホーム</button>
+    <!--<button class="home-btn" onclick="switchView('home')">ダッシュボード</button>-->
   </div>
   <div class="main-container">
     <aside class="sidebar">
+      <div class="nav-item" onclick="switchView('home')" id="nav-home">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        ダッシュボード
+      </div>
       <div class="nav-item" onclick="openIssuePage()" id="nav-add">
         <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-        課題の追加
+        タスクの追加
       </div>
       <div class="nav-item active" onclick="switchView('list')" id="nav-list">
         <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
-        課題
+        タスク
       </div>
       <div class="nav-item" onclick="switchView('board')" id="nav-board">
         <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
@@ -151,7 +156,7 @@ let tickets = JSON.parse(localStorage.getItem('tickets') || '[]');
 let nextProjectId = parseInt(localStorage.getItem('nextProjectId') || '1');
 let nextId = parseInt(localStorage.getItem('nextId') || '1');
 let currentProjectId = parseInt(localStorage.getItem('currentProjectId') || '0');
-let settingsProjectId = currentProjectId; // 設定画面用の選択イベント
+let settingsProjectId = currentProjectId;
 let currentView = 'list';
 let editingTicketId = null;
 
@@ -273,12 +278,13 @@ function renderHome() {
   projects.forEach(p => {
     const count = tickets.filter(t => t.projectId == p.id).length;
     html += `<div class="project-card ${p.id == currentProjectId ? 'active' : ''}" onclick="selectProjectFromHome(${p.id})">
-      <strong>${escapeHtml(p.name)}</strong> （課題数: ${count}）
+      <div><strong>${escapeHtml(p.name)}</strong> （タスク数: ${count}）</div>
+      <button class="danger" style="padding:4px 10px;font-size:12px;" onclick="event.stopPropagation(); deleteProject(${p.id})">削除</button>
     </div>`;
   });
-  html += `</div><div class="home-section"><h3>今週の課題（全イベント）</h3>`;
+  html += `</div><div class="home-section"><h3>今週のタスク（全イベント）</h3>`;
   if (weekTickets.length === 0) {
-    html += '<p style="color:#777">今週の課題はありません</p>';
+    html += '<p style="color:#777">今週のタスクはありません</p>';
   } else {
     html += '<table><thead><tr><th>イベント</th><th>件名</th><th>ステータス</th><th>担当者</th><th>期限</th></tr></thead><tbody>';
     weekTickets.forEach(t => {
@@ -304,6 +310,25 @@ function selectProjectFromHome(id) {
   switchView('list');
 }
 
+function deleteProject(id) {
+  const proj = projects.find(p => p.id === id);
+  if (!proj) return;
+  const taskCount = tickets.filter(t => t.projectId === id).length;
+  if (confirm(`イベント「${proj.name}」を削除しますか？\n紐づくタスク ${taskCount} 件もすべて削除されます。この操作は取り消せません。`)) {
+    projects = projects.filter(p => p.id !== id);
+    tickets = tickets.filter(t => t.projectId !== id);
+    if (currentProjectId === id) {
+      currentProjectId = projects[0]?.id || 0;
+    }
+    if (settingsProjectId === id) {
+      settingsProjectId = projects[0]?.id || 0;
+    }
+    saveData();
+    updateProjectSelect();
+    renderHome();
+  }
+}
+
 function renderList() {
   const list = getFilteredTickets();
   let html = `<table><thead><tr>
@@ -326,7 +351,7 @@ function renderList() {
     </tr>`;
   });
   html += '</tbody></table>';
-  if (list.length === 0) html = '<p style="color:#777">課題がありません</p>';
+  if (list.length === 0) html = '<p style="color:#777">タスクがありません</p>';
   document.getElementById('listView').innerHTML = html;
 }
 
@@ -423,21 +448,41 @@ function renderGantt() {
     </div>`;
   });
 
-  document.getElementById('ganttView').innerHTML = `<div class="gantt-container">
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let todayLine = '';
+  if (today >= minDate && today <= maxDate) {
+    const todayDays = (today - minDate) / 86400000;
+    const todayLeft = (todayDays / totalDays) * 100;
+    todayLine = `<div class="today-line" style="left:calc(240px + ${todayLeft}%); height:calc(100% + 50px); top:0;"></div>`;
+  }
+
+  document.getElementById('ganttView').innerHTML = `<div class="gantt-container" style="position:relative;">
     <div style="margin-bottom:8px;font-size:13px;color:#555;">
       表示期間: ${minDate.getFullYear()}/${minDate.getMonth()+1}/${minDate.getDate()} から 10週間
     </div>
-    ${monthHeader}${dayHeader}${rows || '<p style="color:#777">表示期間内に課題がありません</p>'}
+    ${monthHeader}${dayHeader}
+    <div style="position:relative;">
+      ${todayLine}
+      ${rows || '<p style="color:#777">表示期間内にタスクがありません</p>'}
+    </div>
   </div>`;
 }
 
 function renderIssueForm() {
-  const proj = getCurrentProject();
   const isEdit = editingTicketId !== null;
   const t = isEdit ? tickets.find(x => x.id === editingTicketId) : {};
+  const targetProjectId = isEdit ? t.projectId : currentProjectId;
+  const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
+
   let html = `<div class="form-page">
-    <h2 style="margin-top:0;">${isEdit ? '課題の編集' : '新規課題'}</h2>
+    <h2 style="margin-top:0;">${isEdit ? 'タスクの編集' : '新規タスク'}</h2>
     <form onsubmit="saveTicket(event)">
+      <div class="form-group"><label>登録先イベント *</label>
+        <select id="targetProject" onchange="updateAssigneeOnProjectChange()">
+          ${projects.map(p => `<option value="${p.id}" ${p.id == targetProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+        </select>
+      </div>
       <div class="form-group"><label>タイトル *</label><input type="text" id="title" value="${escapeHtml(t.title || '')}" required></div>
       <div class="form-group"><label>説明</label><textarea id="description" rows="4">${escapeHtml(t.description || '')}</textarea></div>
       <div class="form-group"><label>担当者</label>
@@ -474,6 +519,16 @@ function renderIssueForm() {
   document.getElementById('issueFormView').innerHTML = html;
 }
 
+function updateAssigneeOnProjectChange() {
+  const projId = document.getElementById('targetProject').value;
+  const proj = projects.find(p => p.id == projId) || { assignees: [] };
+  const select = document.getElementById('assignee');
+  const current = select.value;
+  select.innerHTML = '<option value="">未設定</option>' +
+    (proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+  if (current) select.value = current;
+}
+
 function openIssuePage(id = null) {
   editingTicketId = id;
   switchView('issueForm');
@@ -482,6 +537,7 @@ function openIssuePage(id = null) {
 
 function saveTicket(e) {
   e.preventDefault();
+  const targetProjectId = parseInt(document.getElementById('targetProject').value);
   const data = {
     title: document.getElementById('title').value.trim(),
     description: document.getElementById('description').value.trim(),
@@ -491,7 +547,7 @@ function saveTicket(e) {
     startDate: document.getElementById('startDate').value,
     dueDate: document.getElementById('dueDate').value,
     progress: parseInt(document.getElementById('progress').value) || 0,
-    projectId: currentProjectId
+    projectId: targetProjectId
   };
   if (editingTicketId) {
     const idx = tickets.findIndex(t => t.id == editingTicketId);
