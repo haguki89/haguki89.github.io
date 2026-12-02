@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gumTask</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="app">
+  <div id="header"></div>
+  <div class="main-container">
+    <div id="sidebar"></div>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+<div id="projectModal" class="modal"></div>
+
+<script src="common.js"></script>
+<script src="dashboard.js"></script>
+<script src="tasks.js"></script>
+<script src="board.js"></script>
+<script src="gantt.js"></script>
+<script src="memo.js"></script>
+<script src="settings.js"></script>
+<script>
+async function loadComponent(url, targetId) {
+  try {
+    const res = await fetch(url);
+    document.getElementById(targetId).innerHTML = await res.text();
+  } catch (e) {
+    console.error('Failed to load', url);
+  }
+}
+loadComponent('header.html', 'header');
+loadComponent('sidebar.html', 'sidebar').then(() => {
+  switchView('list');
+});
+</script>
+</body>
+</html>
+c
