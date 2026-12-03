@@ -29,7 +29,7 @@ if (projects.length === 0) {
     { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
   ];
   samples.forEach(s => {
-    tickets.push({ id: nextId++, projectId: 1, description: '', ...s, createdAt: new Date().toISOString() });
+    tickets.push({ id: nextId++, projectId: 1, description: '', parentId: null, ...s, createdAt: new Date().toISOString() });
   });
   saveData();
 }
@@ -63,6 +63,33 @@ function getFilteredTickets() {
   if (filter === 'notdone') list = list.filter(t => t.status !== 'done');
   else if (filter) list = list.filter(t => t.status === filter);
   return list;
+}
+
+function getHierarchicalTickets(list) {
+  const topLevel = list.filter(t => !t.parentId);
+  const childrenMap = {};
+  list.forEach(t => {
+    if (t.parentId) {
+      if (!childrenMap[t.parentId]) childrenMap[t.parentId] = [];
+      childrenMap[t.parentId].push(t);
+    }
+  });
+
+  const sortedTop = sortTickets(topLevel, sortKey);
+
+  const result = [];
+  sortedTop.forEach(parent => {
+    result.push({ ...parent, isChild: false });
+    const children = (childrenMap[parent.id] || []).sort((a, b) => a.id - b.id);
+    children.forEach(child => result.push({ ...child, isChild: true }));
+  });
+
+  const includedIds = new Set(result.map(t => t.id));
+  list.filter(t => t.parentId && !includedIds.has(t.id)).forEach(t => {
+    result.push({ ...t, isChild: true });
+  });
+
+  return result;
 }
 
 function updateProjectSelect() {
@@ -230,7 +257,7 @@ function deleteProject(id) {
 }
 
 function sortTickets(list, key) {
-  if (!key) return list;
+  if (!key) return [...list].sort((a, b) => a.id - b.id);
   const dir = sortAsc ? 1 : -1;
   return [...list].sort((a, b) => {
     let va = a[key] || '';
@@ -248,7 +275,7 @@ function sortTickets(list, key) {
     }
     if (va < vb) return -1 * dir;
     if (va > vb) return 1 * dir;
-    return 0;
+    return a.id - b.id;
   });
 }
 
@@ -269,7 +296,7 @@ function isOverdue(t) {
 
 function renderList() {
   let list = getFilteredTickets();
-  list = sortTickets(list, sortKey);
+  list = getHierarchicalTickets(list);
   const icon = (k) => sortKey === k ? (sortAsc ? '▲' : '▼') : '↕';
   let html = `<table><thead><tr>
     <th style="width:60px">ID</th>
@@ -284,9 +311,11 @@ function renderList() {
   </tr></thead><tbody>`;
   list.forEach(t => {
     const overdueClass = isOverdue(t) ? 'overdue' : '';
+    const titleClass = t.isChild ? 'child-task' : '';
+    const indicator = t.isChild ? '<span class="child-indicator">└</span>' : '';
     html += `<tr>
       <td>${t.id}</td>
-      <td>${escapeHtml(t.title)}</td>
+      <td class="${titleClass}">${indicator}${escapeHtml(t.title)}</td>
       <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
       <td class="priority-${t.priority}">${PRIORITY_LABELS[t.priority]}</td>
       <td>${escapeHtml(t.assignee || '-')}</td>
@@ -380,44 +409,51 @@ function renderGantt() {
     todayLine = `<div class="today-line" style="left:${todayDays * dayWidth}px;"></div>`;
   }
 
-  const list = getFilteredTickets().filter(t => t.startDate && t.dueDate);
+  let list = getHierarchicalTickets(getFilteredTickets());
+
   let leftRows = '';
   let rightRows = '';
 
   list.forEach(t => {
-    const start = new Date(t.startDate);
-    const end = new Date(t.dueDate);
-    start.setHours(0,0,0,0);
-    end.setHours(0,0,0,0);
-    if (end < minDate || start > maxDate) return;
-
-    let leftDays = Math.max(0, (start - minDate) / 86400000);
-    let widthDays = (end - start) / 86400000 + 1;
-    if (start < minDate) {
-      widthDays -= (minDate - start) / 86400000;
-      leftDays = 0;
-    }
-    if (end > maxDate) widthDays = (maxDate - Math.max(start, minDate)) / 86400000 + 1;
-    widthDays = Math.max(1, widthDays);
-
-    const left = leftDays * dayWidth;
-    const width = widthDays * dayWidth;
-
+    const titleClass = t.isChild ? 'gantt-title child' : 'gantt-title';
     leftRows += `
       <div class="gantt-left-row">
-        <div class="gantt-title">${escapeHtml(t.title)}</div>
+        <div class="${titleClass}">${t.isChild ? '└ ' : ''}${escapeHtml(t.title)}</div>
         <div class="gantt-assignee">${escapeHtml(t.assignee || '-')}</div>
       </div>`;
-    rightRows += `
-      <div class="gantt-bar-row">
-        <div class="gantt-bar" style="left:${left}px;width:${width}px;">
-          <div class="gantt-progress" style="width:${t.progress}%"></div>
-        </div>
-      </div>`;
+
+    let barHtml = '';
+    if (t.startDate && t.dueDate) {
+      const start = new Date(t.startDate);
+      const end = new Date(t.dueDate);
+      start.setHours(0,0,0,0);
+      end.setHours(0,0,0,0);
+
+      if (!(end < minDate || start > maxDate)) {
+        let leftDays = Math.max(0, (start - minDate) / 86400000);
+        let widthDays = (end - start) / 86400000 + 1;
+        if (start < minDate) {
+          widthDays -= (minDate - start) / 86400000;
+          leftDays = 0;
+        }
+        if (end > maxDate) widthDays = (maxDate - Math.max(start, minDate)) / 86400000 + 1;
+        widthDays = Math.max(1, widthDays);
+
+        const left = leftDays * dayWidth;
+        const width = widthDays * dayWidth;
+
+        barHtml = `<div class="gantt-bar" style="left:${left}px;width:${width}px;">
+          <div class="gantt-progress" style="width:${t.progress || 0}%"></div>
+        </div>`;
+      }
+    }
+
+    rightRows += `<div class="gantt-bar-row">${barHtml}</div>`;
   });
 
   if (!leftRows) {
-    leftRows = '<div class="gantt-left-row"><div class="gantt-title">表示期間内にタスクがありません</div><div class="gantt-assignee"></div></div>';
+    leftRows = '<div class="gantt-left-row"><div class="gantt-title">タスクがありません</div><div class="gantt-assignee"></div></div>';
+    rightRows = '<div class="gantt-bar-row"></div>';
   }
 
   document.getElementById('ganttView').innerHTML = `
@@ -425,18 +461,24 @@ function renderGantt() {
       <div class="gantt-period">
         表示期間: ${minDate.getFullYear()}/${minDate.getMonth() + 1}/${minDate.getDate()} から 10週間
       </div>
-      <div class="gantt-main">
-        <div class="gantt-fixed-left">
-          <div class="gantt-left-header">
-            <div class="title-col">件名</div>
-            <div class="assignee-col">担当</div>
-          </div>
-          ${leftRows}
+      <div class="gantt-header-row">
+        <div class="gantt-fixed-header">
+          <div class="title-col">件名</div>
+          <div class="assignee-col">担当</div>
         </div>
-        <div class="gantt-scrollable">
-          <div style="min-width:${totalWidth}px; position:relative;">
+        <div class="gantt-scroll-header">
+          <div style="min-width:${totalWidth}px;">
             ${monthHeader}
             ${dayHeader}
+          </div>
+        </div>
+      </div>
+      <div class="gantt-body-row">
+        <div class="gantt-fixed-body">
+          ${leftRows}
+        </div>
+        <div class="gantt-scroll-body">
+          <div style="min-width:${totalWidth}px; position:relative;">
             <div class="gantt-grid">
               ${vlines}
               ${todayLine}
@@ -446,6 +488,16 @@ function renderGantt() {
         </div>
       </div>
     </div>`;
+
+  // 左右のスクロールを同期
+  setTimeout(() => {
+    const headerScroll = document.querySelector('.gantt-scroll-header');
+    const bodyScroll = document.querySelector('.gantt-scroll-body');
+    if (headerScroll && bodyScroll) {
+      headerScroll.onscroll = () => { bodyScroll.scrollLeft = headerScroll.scrollLeft; };
+      bodyScroll.onscroll = () => { headerScroll.scrollLeft = bodyScroll.scrollLeft; };
+    }
+  }, 0);
 }
 
 function renderMemo() {
@@ -486,12 +538,24 @@ function renderIssueForm() {
   const targetProjectId = isEdit ? t.projectId : currentProjectId;
   const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
 
+  const possibleParents = tickets.filter(x => 
+    x.projectId == targetProjectId && 
+    x.id !== editingTicketId && 
+    !x.parentId
+  );
+
   let html = `<div class="form-page">
     <h2 style="margin-top:0;">${isEdit ? 'タスクの編集' : '新規タスク'}</h2>
     <form onsubmit="saveTicket(event)">
       <div class="form-group"><label>登録先イベント *</label>
         <select id="targetProject" onchange="updateAssigneeOnProjectChange()">
           ${projects.map(p => `<option value="${p.id}" ${p.id == targetProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>親タスク</label>
+        <select id="parentId">
+          <option value="">（親タスクなし）</option>
+          ${possibleParents.map(p => `<option value="${p.id}" ${t.parentId == p.id ? 'selected' : ''}>#${p.id} ${escapeHtml(p.title)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group"><label>タイトル *</label><input type="text" id="title" value="${escapeHtml(t.title || '')}" required></div>
@@ -549,6 +613,7 @@ function openIssuePage(id = null) {
 function saveTicket(e) {
   e.preventDefault();
   const targetProjectId = parseInt(document.getElementById('targetProject').value);
+  const parentIdVal = document.getElementById('parentId').value;
   const data = {
     title: document.getElementById('title').value.trim(),
     description: document.getElementById('description').value.trim(),
@@ -558,7 +623,8 @@ function saveTicket(e) {
     startDate: document.getElementById('startDate').value,
     dueDate: document.getElementById('dueDate').value,
     progress: parseInt(document.getElementById('progress').value) || 0,
-    projectId: targetProjectId
+    projectId: targetProjectId,
+    parentId: parentIdVal ? parseInt(parentIdVal) : null
   };
   if (editingTicketId) {
     const idx = tickets.findIndex(t => t.id == editingTicketId);
@@ -572,7 +638,10 @@ function saveTicket(e) {
 }
 
 function deleteCurrent() {
-  if (confirm('本当に削除しますか？')) {
+  if (confirm('本当に削除しますか？\n（子タスクがある場合、子タスクの親設定は解除されます）')) {
+    tickets.forEach(t => {
+      if (t.parentId === editingTicketId) t.parentId = null;
+    });
     tickets = tickets.filter(t => t.id !== editingTicketId);
     saveData();
     editingTicketId = null;

@@ -38,6 +38,8 @@ tr:hover { background: #f9f9f9; }
 .priority-medium { color: #f57c00; }
 .priority-low { color: #388e3c; }
 .overdue { color: #d32f2f; font-weight: 600; }
+.child-task { padding-left: 28px; }
+.child-indicator { color: #888; font-size: 12px; margin-right: 4px; }
 .board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
 .column { background: #e8eaed; border-radius: 6px; min-width: 270px; max-width: 290px; padding: 12px; min-height: 420px; }
 .column h3 { margin: 0 0 12px; font-size: 14.5px; display: flex; justify-content: space-between; }
@@ -58,32 +60,47 @@ tr:hover { background: #f9f9f9; }
   font-size: 13px;
   color: #555;
 }
-.gantt-main {
+.gantt-header-row {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+}
+.gantt-fixed-header {
+  width: 400px;
+  flex-shrink: 0;
+  background: white;
+  display: flex;
+  font-weight: 600;
+  font-size: 13px;
+  align-items: center;
+  border-right: 1px solid #e0e0e0;
+  height: 52px;
+}
+.gantt-fixed-header .title-col { width: 300px; padding: 0 8px; }
+.gantt-fixed-header .assignee-col { width: 100px; padding: 0 8px; border-left: 1px solid #eee; }
+.gantt-scroll-header {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gantt-body-row {
   display: flex;
   align-items: flex-start;
 }
-.gantt-fixed-left {
+.gantt-fixed-body {
   width: 400px;
   flex-shrink: 0;
   background: white;
   border-right: 1px solid #e0e0e0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
 }
-.gantt-left-header {
-  height: 52px;
-  display: flex;
-  border-bottom: 1px solid #ddd;
-  font-weight: 600;
-  font-size: 13px;
-  align-items: center;
+.gantt-scroll-body {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
 }
-.gantt-left-header .title-col { width: 300px; padding: 0 8px; }
-.gantt-left-header .assignee-col { width: 100px; padding: 0 8px; border-left: 1px solid #eee; }
 .gantt-left-row {
   display: flex;
-  min-height: 30px;
+  min-height: 36px;
   align-items: stretch;
   border-bottom: 1px solid #f5f5f5;
 }
@@ -95,6 +112,7 @@ tr:hover { background: #f9f9f9; }
   white-space: normal;
   line-height: 1.4;
 }
+.gantt-title.child { padding-left: 24px; }
 .gantt-assignee {
   width: 100px;
   padding: 6px 8px;
@@ -104,31 +122,25 @@ tr:hover { background: #f9f9f9; }
   align-items: center;
   word-break: break-all;
 }
-.gantt-scrollable {
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  position: relative;
-}
 .gantt-header-months,
 .gantt-header-days {
   display: flex;
   position: relative;
 }
 .gantt-header-months { height: 28px; align-items: flex-end; font-size: 13px; font-weight: 600; color: #333; }
-.gantt-header-days { font-size: 11px; color: #666; border-bottom: 1px solid #ddd; }
+.gantt-header-days { font-size: 11px; color: #666; }
 .gantt-header-days span { min-width: 32px; text-align: center; padding: 4px 0; flex-shrink: 0; }
 .gantt-day-sat { background: #e3f2fd; }
 .gantt-day-sun { background: #ffebee; }
 .gantt-header-months .month-label { position: absolute; top: 0; font-size: 13px; font-weight: 600; }
 .gantt-bar-row {
-  height: auto;
-  min-height: 30px;
+  min-height: 36px;
   position: relative;
+  border-bottom: 1px solid #f5f5f5;
 }
-.gantt-bar { position: absolute; height: 16px; top: 7px; background: #42a5f5; border-radius: 2px; overflow: hidden; }
+.gantt-bar { position: absolute; height: 16px; top: 10px; background: #42a5f5; border-radius: 2px; overflow: hidden; }
 .gantt-progress { height: 100%; background: #1e88e5; }
-.gantt-grid { position: absolute; top: 52px; bottom: 0; left: 0; right: 0; pointer-events: none; }
+.gantt-grid { position: absolute; top: 0; bottom: 0; left: 0; right: 0; pointer-events: none; }
 .gantt-vline { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #ccc; }
 .today-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #e53935; z-index: 5; }
 
