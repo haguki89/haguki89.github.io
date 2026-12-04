@@ -59,6 +59,7 @@
           <option value="done">完了</option>
           <option value="hold">保留</option>
         </select>
+        <button onclick="openBulkModal()" style="margin-left:8px;">一括登録</button>
         <span id="ganttControls" style="display:none; margin-left:12px;">
           開始日: <input type="date" id="ganttStartDate" onchange="renderGantt()">
         </span>
@@ -84,6 +85,49 @@
         <button type="submit">追加</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div id="diffModal" class="modal">
+  <div class="modal-content" style="max-width:800px; max-height:80vh; overflow:auto;">
+    <h2 style="margin-top:0;">データ同期 - 差分確認</h2>
+    <div id="diffContent"></div>
+    <div class="modal-actions">
+      <button type="button" class="secondary" onclick="closeDiffModal()">キャンセル</button>
+      <button type="button" onclick="applySelectedDiffs()">選択した変更を反映</button>
+    </div>
+  </div>
+</div>
+
+<div id="bulkModal" class="modal">
+  <div class="modal-content" style="max-width:95%; width:1200px; max-height:90vh; overflow:auto;">
+    <h2 style="margin-top:0;">タスク一括登録</h2>
+    <p style="font-size:13px; color:#555;">Excelなどからコピーしたデータを貼り付け可能です（タブ区切り）。</p>
+    <div style="margin-bottom:12px;">
+      <button type="button" onclick="addBulkRow()">＋ 行を追加</button>
+      <button type="button" class="secondary" onclick="clearBulkTable()" style="margin-left:8px;">クリア</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="bulkTable" style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr style="background:#fafafa;">
+            <th style="width:30px;"></th>
+            <th>タイトル *</th>
+            <th style="width:90px;">優先度</th>
+            <th style="width:120px;">担当者</th>
+            <th style="width:130px;">開始日</th>
+            <th style="width:130px;">期限</th>
+            <th style="width:160px;">親タスク</th>
+            <th style="width:80px;"></th>
+          </tr>
+        </thead>
+        <tbody id="bulkTableBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button type="button" class="secondary" onclick="closeBulkModal()">キャンセル</button>
+      <button type="button" onclick="saveBulkTickets()">登録する</button>
+    </div>
   </div>
 </div>
 

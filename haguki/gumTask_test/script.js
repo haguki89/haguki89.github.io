@@ -14,6 +14,7 @@ let editingTicketId = null;
 let sortKey = null;
 let sortAsc = true;
 let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+let pendingDiffs = [];
 
 if (projects.length === 0) {
   projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'], themeColor: '#1b5e20', memo: '' });
@@ -46,7 +47,8 @@ function saveData() {
 function applyThemeColor() {
   const proj = projects.find(p => p.id == currentProjectId);
   const color = proj?.themeColor || '#1b5e20';
-  document.getElementById('sidebar').style.background = color;
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.style.background = color;
 }
 
 function getCurrentProject() {
@@ -74,21 +76,17 @@ function getHierarchicalTickets(list) {
       childrenMap[t.parentId].push(t);
     }
   });
-
   const sortedTop = sortTickets(topLevel, sortKey);
-
   const result = [];
   sortedTop.forEach(parent => {
     result.push({ ...parent, isChild: false });
     const children = (childrenMap[parent.id] || []).sort((a, b) => a.id - b.id);
     children.forEach(child => result.push({ ...child, isChild: true }));
   });
-
   const includedIds = new Set(result.map(t => t.id));
   list.filter(t => t.parentId && !includedIds.has(t.id)).forEach(t => {
     result.push({ ...t, isChild: true });
   });
-
   return result;
 }
 
@@ -114,7 +112,8 @@ function changeProject() {
 
 function toggleSidebar() {
   sidebarCollapsed = !sidebarCollapsed;
-  document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.toggle('collapsed', sidebarCollapsed);
   saveData();
 }
 
@@ -122,17 +121,19 @@ function switchView(view) {
   currentView = view;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById(view + 'View').classList.add('active');
+  const viewEl = document.getElementById(view + 'View');
+  if (viewEl) viewEl.classList.add('active');
   const nav = document.getElementById('nav-' + view);
   if (nav) nav.classList.add('active');
-
   const showToolbar = !['settings', 'home', 'issueForm', 'memo'].includes(view);
-  document.getElementById('mainToolbar').style.display = showToolbar ? 'flex' : 'none';
-  document.getElementById('ganttControls').style.display = (view === 'gantt') ? 'inline' : 'none';
-
+  const toolbar = document.getElementById('mainToolbar');
+  if (toolbar) toolbar.style.display = showToolbar ? 'flex' : 'none';
+  const ganttControls = document.getElementById('ganttControls');
+  if (ganttControls) ganttControls.style.display = (view === 'gantt') ? 'inline' : 'none';
   if (view === 'gantt') {
     const today = new Date().toISOString().slice(0,10);
-    document.getElementById('ganttStartDate').value = today;
+    const startDate = document.getElementById('ganttStartDate');
+    if (startDate) startDate.value = today;
   }
   if (view === 'settings') settingsProjectId = currentProjectId;
   renderCurrent();
@@ -169,7 +170,6 @@ function renderHome() {
     const d = new Date(t.dueDate || t.startDate);
     return d >= week.start && d <= week.end;
   });
-
   let html = `<div class="home-section">
     <h3>イベント一覧</h3>
     <button onclick="openProjectModal()" style="margin-bottom:12px;">＋ イベント追加</button>`;
@@ -184,7 +184,6 @@ function renderHome() {
     </div>`;
   });
   html += `</div>`;
-
   html += `<div class="home-section"><h3>全イベントのメモ</h3>`;
   let hasMemo = false;
   projects.forEach(p => {
@@ -196,11 +195,8 @@ function renderHome() {
       </div>`;
     }
   });
-  if (!hasMemo) {
-    html += '<p style="color:#777">登録されているメモはありません</p>';
-  }
+  if (!hasMemo) html += '<p style="color:#777">登録されているメモはありません</p>';
   html += `</div>`;
-
   html += `<div class="home-section"><h3>今週のタスク（全イベント）</h3>`;
   if (weekTickets.length === 0) {
     html += '<p style="color:#777">今週のタスクはありません</p>';
@@ -219,7 +215,8 @@ function renderHome() {
     html += '</tbody></table>';
   }
   html += '</div>';
-  document.getElementById('homeView').innerHTML = html;
+  const homeView = document.getElementById('homeView');
+  if (homeView) homeView.innerHTML = html;
 }
 
 function changeThemeColor(id, color) {
@@ -327,7 +324,8 @@ function renderList() {
   });
   html += '</tbody></table>';
   if (list.length === 0) html = '<p style="color:#777">タスクがありません</p>';
-  document.getElementById('listView').innerHTML = html;
+  const listView = document.getElementById('listView');
+  if (listView) listView.innerHTML = html;
 }
 
 function renderBoard() {
@@ -349,7 +347,8 @@ function renderBoard() {
     html += '</div>';
   });
   html += '</div>';
-  document.getElementById('boardView').innerHTML = html;
+  const boardView = document.getElementById('boardView');
+  if (boardView) boardView.innerHTML = html;
 }
 
 function onDragStart(e, id) { e.dataTransfer.setData('text/plain', id); }
@@ -365,9 +364,8 @@ function onDrop(e, newStatus) {
 }
 
 function renderGantt() {
-  const startInput = document.getElementById('ganttStartDate').value;
+  const startInput = document.getElementById('ganttStartDate')?.value;
   if (!startInput) return;
-
   const baseDate = new Date(startInput);
   const weekStart = getWeekRange(baseDate).start;
   const totalWeeks = 10;
@@ -375,32 +373,25 @@ function renderGantt() {
   const minDate = new Date(weekStart);
   const maxDate = new Date(minDate);
   maxDate.setDate(minDate.getDate() + totalDays - 1);
-
   const dayWidth = 32;
   const totalWidth = totalDays * dayWidth;
-
   let monthHeader = '<div class="gantt-header-months">';
   let dayHeader = '<div class="gantt-header-days">';
   let vlines = '';
-
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(minDate);
     d.setDate(minDate.getDate() + i);
-
     if (d.getDate() === 1 || i === 0) {
       const left = i * dayWidth;
       monthHeader += `<div class="month-label" style="left:${left}px;">${d.getMonth() + 1}月</div>`;
     }
-
     const dayOfWeek = d.getDay();
     const dayClass = dayOfWeek === 6 ? 'gantt-day-sat' : (dayOfWeek === 0 ? 'gantt-day-sun' : '');
     dayHeader += `<span class="${dayClass}" style="width:${dayWidth}px;">${d.getDate()}</span>`;
-
     vlines += `<div class="gantt-vline" style="left:${i * dayWidth}px;"></div>`;
   }
   monthHeader += '</div>';
   dayHeader += '</div>';
-
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   let todayLine = '';
@@ -408,12 +399,9 @@ function renderGantt() {
     const todayDays = Math.round((today - minDate) / 86400000);
     todayLine = `<div class="today-line" style="left:${todayDays * dayWidth}px;"></div>`;
   }
-
   let list = getHierarchicalTickets(getFilteredTickets());
-
   let leftRows = '';
   let rightRows = '';
-
   list.forEach(t => {
     const titleClass = t.isChild ? 'gantt-title child' : 'gantt-title';
     leftRows += `
@@ -421,14 +409,12 @@ function renderGantt() {
         <div class="${titleClass}">${t.isChild ? '└ ' : ''}${escapeHtml(t.title)}</div>
         <div class="gantt-assignee">${escapeHtml(t.assignee || '-')}</div>
       </div>`;
-
     let barHtml = '';
     if (t.startDate && t.dueDate) {
       const start = new Date(t.startDate);
       const end = new Date(t.dueDate);
       start.setHours(0,0,0,0);
       end.setHours(0,0,0,0);
-
       if (!(end < minDate || start > maxDate)) {
         let leftDays = Math.max(0, (start - minDate) / 86400000);
         let widthDays = (end - start) / 86400000 + 1;
@@ -438,58 +424,54 @@ function renderGantt() {
         }
         if (end > maxDate) widthDays = (maxDate - Math.max(start, minDate)) / 86400000 + 1;
         widthDays = Math.max(1, widthDays);
-
         const left = leftDays * dayWidth;
         const width = widthDays * dayWidth;
-
         barHtml = `<div class="gantt-bar" style="left:${left}px;width:${width}px;">
           <div class="gantt-progress" style="width:${t.progress || 0}%"></div>
         </div>`;
       }
     }
-
     rightRows += `<div class="gantt-bar-row">${barHtml}</div>`;
   });
-
   if (!leftRows) {
     leftRows = '<div class="gantt-left-row"><div class="gantt-title">タスクがありません</div><div class="gantt-assignee"></div></div>';
     rightRows = '<div class="gantt-bar-row"></div>';
   }
-
-  document.getElementById('ganttView').innerHTML = `
-    <div class="gantt-container">
-      <div class="gantt-period">
-        表示期間: ${minDate.getFullYear()}/${minDate.getMonth() + 1}/${minDate.getDate()} から 10週間
-      </div>
-      <div class="gantt-header-row">
-        <div class="gantt-fixed-header">
-          <div class="title-col">件名</div>
-          <div class="assignee-col">担当</div>
+  const ganttView = document.getElementById('ganttView');
+  if (ganttView) {
+    ganttView.innerHTML = `
+      <div class="gantt-container">
+        <div class="gantt-period">
+          表示期間: ${minDate.getFullYear()}/${minDate.getMonth() + 1}/${minDate.getDate()} から 10週間
         </div>
-        <div class="gantt-scroll-header">
-          <div style="min-width:${totalWidth}px;">
-            ${monthHeader}
-            ${dayHeader}
+        <div class="gantt-header-row">
+          <div class="gantt-fixed-header">
+            <div class="title-col">件名</div>
+            <div class="assignee-col">担当</div>
           </div>
-        </div>
-      </div>
-      <div class="gantt-body-row">
-        <div class="gantt-fixed-body">
-          ${leftRows}
-        </div>
-        <div class="gantt-scroll-body">
-          <div style="min-width:${totalWidth}px; position:relative;">
-            <div class="gantt-grid">
-              ${vlines}
-              ${todayLine}
+          <div class="gantt-scroll-header">
+            <div style="min-width:${totalWidth}px;">
+              ${monthHeader}
+              ${dayHeader}
             </div>
-            ${rightRows}
           </div>
         </div>
-      </div>
-    </div>`;
-
-  // 左右のスクロールを同期
+        <div class="gantt-body-row">
+          <div class="gantt-fixed-body">
+            ${leftRows}
+          </div>
+          <div class="gantt-scroll-body">
+            <div style="min-width:${totalWidth}px; position:relative;">
+              <div class="gantt-grid">
+                ${vlines}
+                ${todayLine}
+              </div>
+              ${rightRows}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
   setTimeout(() => {
     const headerScroll = document.querySelector('.gantt-scroll-header');
     const bodyScroll = document.querySelector('.gantt-scroll-body');
@@ -513,7 +495,8 @@ function renderMemo() {
     <textarea id="memoText" rows="18" style="width:100%; font-size:14px;" oninput="saveMemo()">${escapeHtml(proj.memo || '')}</textarea>
     <p style="font-size:12px;color:#777;margin-top:8px;">自動保存されます</p>
   </div>`;
-  document.getElementById('memoView').innerHTML = html;
+  const memoView = document.getElementById('memoView');
+  if (memoView) memoView.innerHTML = html;
 }
 
 function changeMemoProject() {
@@ -527,7 +510,8 @@ function changeMemoProject() {
 function saveMemo() {
   const proj = projects.find(p => p.id == currentProjectId);
   if (proj) {
-    proj.memo = document.getElementById('memoText').value;
+    const memoText = document.getElementById('memoText');
+    if (memoText) proj.memo = memoText.value;
     saveData();
   }
 }
@@ -537,13 +521,11 @@ function renderIssueForm() {
   const t = isEdit ? tickets.find(x => x.id === editingTicketId) : {};
   const targetProjectId = isEdit ? t.projectId : currentProjectId;
   const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
-
   const possibleParents = tickets.filter(x => 
     x.projectId == targetProjectId && 
     x.id !== editingTicketId && 
     !x.parentId
   );
-
   let html = `<div class="form-page">
     <h2 style="margin-top:0;">${isEdit ? 'タスクの編集' : '新規タスク'}</h2>
     <form onsubmit="saveTicket(event)">
@@ -591,13 +573,15 @@ function renderIssueForm() {
       </div>
     </form>
   </div>`;
-  document.getElementById('issueFormView').innerHTML = html;
+  const issueFormView = document.getElementById('issueFormView');
+  if (issueFormView) issueFormView.innerHTML = html;
 }
 
 function updateAssigneeOnProjectChange() {
   const projId = document.getElementById('targetProject').value;
   const proj = projects.find(p => p.id == projId) || { assignees: [] };
   const select = document.getElementById('assignee');
+  if (!select) return;
   const current = select.value;
   select.innerHTML = '<option value="">未設定</option>' +
     (proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
@@ -607,7 +591,8 @@ function updateAssigneeOnProjectChange() {
 function openIssuePage(id = null) {
   editingTicketId = id;
   switchView('issueForm');
-  document.getElementById('nav-add').classList.add('active');
+  const navAdd = document.getElementById('nav-add');
+  if (navAdd) navAdd.classList.add('active');
 }
 
 function saveTicket(e) {
@@ -670,9 +655,22 @@ function renderSettings() {
     </div>
     <div class="settings-section">
       <h3>データ管理</h3>
-      <button class="secondary" onclick="exportData()">データをエクスポート</button>
+      <button class="secondary" onclick="exportData()">全データをエクスポート</button>
       <input type="file" id="importFileSettings" accept=".json" style="display:none" onchange="importData(event)">
-      <button class="secondary" onclick="document.getElementById('importFileSettings').click()">データをインポート</button>
+      <button class="secondary" onclick="document.getElementById('importFileSettings').click()">全データをインポート</button>
+    </div>
+    <div class="settings-section">
+      <h3>データ同期（選択イベント）</h3>
+      <p style="font-size:13px; color:#555; margin-top:0;">選択中のイベントのデータをエクスポート／インポートして差分同期します。</p>
+      <div style="margin-bottom:12px;">
+        対象イベント:
+        <select id="syncProjectSelect" onchange="changeSyncProject()" style="min-width:180px;">
+          ${projects.map(p => `<option value="${p.id}" ${p.id==settingsProjectId?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+        </select>
+      </div>
+      <button class="secondary" onclick="exportProjectData()">このイベントをエクスポート</button>
+      <input type="file" id="syncImportFile" accept=".json" style="display:none" onchange="importProjectData(event)">
+      <button class="secondary" onclick="document.getElementById('syncImportFile').click()">このイベントのデータをインポート（差分確認）</button>
     </div>
     <div class="settings-section">
       <h3>イベント一覧</h3>`;
@@ -680,11 +678,17 @@ function renderSettings() {
     html += `<div style="margin:8px 0;">${escapeHtml(p.name)} ${p.id == currentProjectId ? '<strong>（選択中）</strong>' : ''}</div>`;
   });
   html += `</div>`;
-  document.getElementById('settingsView').innerHTML = html;
+  const settingsView = document.getElementById('settingsView');
+  if (settingsView) settingsView.innerHTML = html;
 }
 
 function changeSettingsProject() {
   settingsProjectId = parseInt(document.getElementById('settingsProjectSelect').value);
+  renderSettings();
+}
+
+function changeSyncProject() {
+  settingsProjectId = parseInt(document.getElementById('syncProjectSelect').value);
   renderSettings();
 }
 
@@ -709,10 +713,15 @@ function removeAssignee(name) {
 }
 
 function openProjectModal() {
-  document.getElementById('projectName').value = '';
-  document.getElementById('projectModal').style.display = 'block';
+  const nameInput = document.getElementById('projectName');
+  if (nameInput) nameInput.value = '';
+  const modal = document.getElementById('projectModal');
+  if (modal) modal.style.display = 'block';
 }
-function closeProjectModal() { document.getElementById('projectModal').style.display = 'none'; }
+function closeProjectModal() { 
+  const modal = document.getElementById('projectModal');
+  if (modal) modal.style.display = 'none'; 
+}
 function saveProject(e) {
   e.preventDefault();
   const name = document.getElementById('projectName').value.trim();
@@ -736,6 +745,38 @@ function exportData() {
   a.click();
 }
 
+function exportProjectData() {
+  const proj = projects.find(p => p.id == settingsProjectId);
+  if (!proj) {
+    alert('イベントが選択されていません');
+    return;
+  }
+  const projTickets = tickets.filter(t => t.projectId == settingsProjectId).map(t => ({...t}));
+  const data = {
+    type: 'project-sync',
+    project: {
+      id: proj.id,
+      name: proj.name,
+      assignees: proj.assignees || [],
+      themeColor: proj.themeColor || '#1b5e20',
+      memo: proj.memo || ''
+    },
+    tickets: projTickets
+  };
+  const jsonStr = JSON.stringify(data, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+
+  const safeName = (proj.name || 'event').replace(/[\\/:*?"<>|]/g, '_');
+  a.download = `gumTask-${safeName}-sync.json`;
+
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
 function importData(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -755,11 +796,164 @@ function importData(e) {
         applyThemeColor();
         renderCurrent();
         alert('インポートしました');
+      } else {
+        alert('全データ用のファイルではありません');
       }
-    } catch { alert('ファイルの形式が正しくありません'); }
+    } catch (err) {
+      alert('ファイルの形式が正しくありません\n' + err.message);
+    }
   };
   reader.readAsText(file);
   e.target.value = '';
+}
+
+function importProjectData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const text = (ev.target.result || '').trim();
+      if (!text) {
+        alert('ファイルが空です');
+        return;
+      }
+      const data = JSON.parse(text);
+      if (data.type !== 'project-sync' || !data.project || !Array.isArray(data.tickets)) {
+        alert('プロジェクト同期用ファイルではありません');
+        return;
+      }
+      showDiffModal(data);
+    } catch (err) {
+      alert('ファイルの形式が正しくありません\n詳細: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+  e.target.value = '';
+}
+
+function showDiffModal(imported) {
+  const currentProj = projects.find(p => p.id == settingsProjectId);
+  const currentTickets = tickets.filter(t => t.projectId == settingsProjectId);
+  const importedProj = imported.project;
+  const importedTickets = imported.tickets;
+
+  pendingDiffs = [];
+  let html = '';
+
+  if (currentProj) {
+    if (currentProj.name !== importedProj.name) {
+      pendingDiffs.push({ type: 'project', field: 'name', old: currentProj.name, new: importedProj.name, key: 'proj-name' });
+      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-name" checked> イベント名: 「${escapeHtml(currentProj.name)}」 → 「${escapeHtml(importedProj.name)}」</label></div>`;
+    }
+    if ((currentProj.memo || '') !== (importedProj.memo || '')) {
+      pendingDiffs.push({ type: 'project', field: 'memo', old: currentProj.memo, new: importedProj.memo, key: 'proj-memo' });
+      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-memo" checked> メモを更新</label></div>`;
+    }
+    if ((currentProj.themeColor || '#1b5e20') !== (importedProj.themeColor || '#1b5e20')) {
+      pendingDiffs.push({ type: 'project', field: 'themeColor', old: currentProj.themeColor, new: importedProj.themeColor, key: 'proj-color' });
+      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-color" checked> テーマカラーを更新</label></div>`;
+    }
+    const currAssignees = new Set(currentProj.assignees || []);
+    const impAssignees = new Set(importedProj.assignees || []);
+    impAssignees.forEach(a => {
+      if (!currAssignees.has(a)) {
+        pendingDiffs.push({ type: 'assignee-add', value: a, key: `assignee-add-${a}` });
+        html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="assignee-add-${a}" checked> 担当者を追加: ${escapeHtml(a)}</label></div>`;
+      }
+    });
+    currAssignees.forEach(a => {
+      if (!impAssignees.has(a)) {
+        pendingDiffs.push({ type: 'assignee-remove', value: a, key: `assignee-remove-${a}` });
+        html += `<div class="diff-item diff-delete"><label><input type="checkbox" data-key="assignee-remove-${a}"> 担当者を削除: ${escapeHtml(a)}</label></div>`;
+      }
+    });
+  }
+
+  const currMap = new Map(currentTickets.map(t => [t.id, t]));
+  const impMap = new Map(importedTickets.map(t => [t.id, t]));
+
+  importedTickets.forEach(imp => {
+    const curr = currMap.get(imp.id);
+    if (!curr) {
+      pendingDiffs.push({ type: 'ticket-add', ticket: imp, key: `ticket-add-${imp.id}` });
+      html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="ticket-add-${imp.id}" checked> タスク追加: #${imp.id} ${escapeHtml(imp.title)}</label></div>`;
+    } else {
+      const changes = [];
+      ['title','description','assignee','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
+        if (String(curr[f] || '') !== String(imp[f] || '')) changes.push(f);
+      });
+      if (changes.length > 0) {
+        pendingDiffs.push({ type: 'ticket-modify', id: imp.id, ticket: imp, key: `ticket-mod-${imp.id}` });
+        html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="ticket-mod-${imp.id}" checked> タスク更新: #${imp.id} ${escapeHtml(imp.title)}（${changes.join(', ')}）</label></div>`;
+      }
+    }
+  });
+
+  currentTickets.forEach(curr => {
+    if (!impMap.has(curr.id)) {
+      pendingDiffs.push({ type: 'ticket-delete', id: curr.id, key: `ticket-del-${curr.id}` });
+      html += `<div class="diff-item diff-delete"><label><input type="checkbox" data-key="ticket-del-${curr.id}"> タスク削除: #${curr.id} ${escapeHtml(curr.title)}</label></div>`;
+    }
+  });
+
+  if (!html) html = '<p>差分はありません</p>';
+
+  const diffContent = document.getElementById('diffContent');
+  const diffModal = document.getElementById('diffModal');
+  if (diffContent && diffModal) {
+    diffContent.innerHTML = html;
+    diffModal.style.display = 'block';
+  } else {
+    alert('差分表示用の要素が見つかりません。ページを再読み込みしてください。');
+  }
+}
+
+function closeDiffModal() {
+  const modal = document.getElementById('diffModal');
+  if (modal) modal.style.display = 'none';
+  pendingDiffs = [];
+}
+
+function applySelectedDiffs() {
+  const checked = new Set();
+  document.querySelectorAll('#diffContent input[type="checkbox"]:checked').forEach(cb => {
+    checked.add(cb.dataset.key);
+  });
+
+  const proj = projects.find(p => p.id == settingsProjectId);
+  if (!proj) return;
+
+  pendingDiffs.forEach(diff => {
+    if (!checked.has(diff.key)) return;
+    if (diff.type === 'project') {
+      proj[diff.field] = diff.new;
+    } else if (diff.type === 'assignee-add') {
+      if (!proj.assignees) proj.assignees = [];
+      if (!proj.assignees.includes(diff.value)) proj.assignees.push(diff.value);
+    } else if (diff.type === 'assignee-remove') {
+      proj.assignees = (proj.assignees || []).filter(a => a !== diff.value);
+    } else if (diff.type === 'ticket-add') {
+      const newTicket = { ...diff.ticket, projectId: settingsProjectId };
+      if (!tickets.some(t => t.id === newTicket.id)) {
+        tickets.push(newTicket);
+        if (newTicket.id >= nextId) nextId = newTicket.id + 1;
+      }
+    } else if (diff.type === 'ticket-modify') {
+      const idx = tickets.findIndex(t => t.id === diff.id);
+      if (idx !== -1) {
+        tickets[idx] = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
+      }
+    } else if (diff.type === 'ticket-delete') {
+      tickets = tickets.filter(t => t.id !== diff.id);
+    }
+  });
+
+  saveData();
+  closeDiffModal();
+  alert('選択した変更を反映しました');
+  renderSettings();
+  if (['list', 'gantt', 'board', 'home'].includes(currentView)) renderCurrent();
 }
 
 function escapeHtml(str) {
@@ -767,12 +961,15 @@ function escapeHtml(str) {
 }
 
 // 初期化
-document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
 updateProjectSelect();
 applyThemeColor();
 renderCurrent();
 
-document.getElementById('projectModal').onclick = function(e) { if (e.target === this) closeProjectModal(); };
+const projectModal = document.getElementById('projectModal');
+if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
+const diffModal = document.getElementById('diffModal');
+if (diffModal) diffModal.onclick = function(e) { if (e.target === this) closeDiffModal(); };
 
 function checkWidth() {
   const isNarrow = window.innerWidth <= window.screen.width * 0.6;
@@ -780,3 +977,133 @@ function checkWidth() {
 }
 window.addEventListener('resize', checkWidth);
 checkWidth();
+
+// ===== 一括登録関連 =====
+let bulkRowCount = 0;
+
+function openBulkModal() {
+  const modal = document.getElementById('bulkModal');
+  if (!modal) return;
+  document.getElementById('bulkTableBody').innerHTML = '';
+  bulkRowCount = 0;
+  for (let i = 0; i < 5; i++) addBulkRow();
+  modal.style.display = 'block';
+}
+
+function closeBulkModal() {
+  const modal = document.getElementById('bulkModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function addBulkRow(data = {}) {
+  const tbody = document.getElementById('bulkTableBody');
+  if (!tbody) return;
+  const rowId = bulkRowCount++;
+  const proj = getCurrentProject();
+  const assignees = proj.assignees || [];
+  const topLevelTasks = getCurrentProjectTickets().filter(t => !t.parentId);
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="text-align:center; color:#999;">${rowId + 1}</td>
+    <td><input type="text" class="bulk-title" value="${escapeHtml(data.title || '')}" placeholder="タスク名"></td>
+    <td>
+      <select class="bulk-priority">
+        <option value="low" ${data.priority === 'low' ? 'selected' : ''}>低</option>
+        <option value="medium" ${!data.priority || data.priority === 'medium' ? 'selected' : ''}>中</option>
+        <option value="high" ${data.priority === 'high' ? 'selected' : ''}>高</option>
+      </select>
+    </td>
+    <td>
+      <select class="bulk-assignee">
+        <option value="">未設定</option>
+        ${assignees.map(a => `<option value="${escapeHtml(a)}" ${data.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+      </select>
+    </td>
+    <td><input type="date" class="bulk-start" value="${data.startDate || ''}"></td>
+    <td><input type="date" class="bulk-due" value="${data.dueDate || ''}"></td>
+    <td>
+      <select class="bulk-parent">
+        <option value="">（なし）</option>
+        ${topLevelTasks.map(t => `<option value="${t.id}" ${data.parentId == t.id ? 'selected' : ''}>#${t.id} ${escapeHtml(t.title)}</option>`).join('')}
+      </select>
+    </td>
+    <td style="text-align:center;">
+      <button type="button" class="delete-row" onclick="this.closest('tr').remove()">削除</button>
+    </td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function clearBulkTable() {
+  document.getElementById('bulkTableBody').innerHTML = '';
+  bulkRowCount = 0;
+  for (let i = 0; i < 5; i++) addBulkRow();
+}
+
+function saveBulkTickets() {
+  const rows = document.querySelectorAll('#bulkTableBody tr');
+  let added = 0;
+  rows.forEach(tr => {
+    const title = tr.querySelector('.bulk-title')?.value.trim();
+    if (!title) return;
+    const data = {
+      title,
+      priority: tr.querySelector('.bulk-priority')?.value || 'medium',
+      assignee: tr.querySelector('.bulk-assignee')?.value || '',
+      startDate: tr.querySelector('.bulk-start')?.value || '',
+      dueDate: tr.querySelector('.bulk-due')?.value || '',
+      parentId: tr.querySelector('.bulk-parent')?.value ? parseInt(tr.querySelector('.bulk-parent').value) : null,
+      status: 'todo',
+      progress: 0,
+      description: '',
+      projectId: currentProjectId
+    };
+    tickets.push({ id: nextId++, ...data, createdAt: new Date().toISOString() });
+    added++;
+  });
+  if (added > 0) {
+    saveData();
+    closeBulkModal();
+    alert(`${added}件のタスクを登録しました`);
+    renderCurrent();
+  } else {
+    alert('登録するタスクがありません');
+  }
+}
+
+// 貼り付け対応
+document.addEventListener('paste', function(e) {
+  const modal = document.getElementById('bulkModal');
+  if (!modal || modal.style.display !== 'block') return;
+  const target = e.target;
+  if (!target.closest('#bulkTable')) return;
+
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text) return;
+
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length === 0) return;
+
+  // 現在の行をクリアして貼り付け内容で埋める
+  document.getElementById('bulkTableBody').innerHTML = '';
+  bulkRowCount = 0;
+
+  lines.forEach(line => {
+    const cols = line.split('\t');
+    const data = {
+      title: cols[0] || '',
+      priority: (cols[1] || '').toLowerCase().includes('高') ? 'high' : (cols[1] || '').toLowerCase().includes('低') ? 'low' : 'medium',
+      assignee: cols[2] || '',
+      startDate: cols[3] || '',
+      dueDate: cols[4] || ''
+    };
+    addBulkRow(data);
+  });
+});
+
+// モーダル外クリックで閉じる
+document.getElementById('bulkModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closeBulkModal();
+});

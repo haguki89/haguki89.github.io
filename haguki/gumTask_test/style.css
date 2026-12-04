@@ -49,95 +49,28 @@ tr:hover { background: #f9f9f9; }
 .ticket-meta { font-size: 12px; color: #666; }
 
 /* Gantt */
-.gantt-container {
-  background: white;
-  border-radius: 6px;
-  padding: 16px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-}
-.gantt-period {
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: #555;
-}
-.gantt-header-row {
-  display: flex;
-  border-bottom: 1px solid #ddd;
-}
-.gantt-fixed-header {
-  width: 400px;
-  flex-shrink: 0;
-  background: white;
-  display: flex;
-  font-weight: 600;
-  font-size: 13px;
-  align-items: center;
-  border-right: 1px solid #e0e0e0;
-  height: 52px;
-}
+.gantt-container { background: white; border-radius: 6px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+.gantt-period { margin-bottom: 8px; font-size: 13px; color: #555; }
+.gantt-header-row { display: flex; border-bottom: 1px solid #ddd; }
+.gantt-fixed-header { width: 400px; flex-shrink: 0; background: white; display: flex; font-weight: 600; font-size: 13px; align-items: center; border-right: 1px solid #e0e0e0; height: 52px; }
 .gantt-fixed-header .title-col { width: 300px; padding: 0 8px; }
 .gantt-fixed-header .assignee-col { width: 100px; padding: 0 8px; border-left: 1px solid #eee; }
-.gantt-scroll-header {
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-.gantt-body-row {
-  display: flex;
-  align-items: flex-start;
-}
-.gantt-fixed-body {
-  width: 400px;
-  flex-shrink: 0;
-  background: white;
-  border-right: 1px solid #e0e0e0;
-}
-.gantt-scroll-body {
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-  position: relative;
-}
-.gantt-left-row {
-  display: flex;
-  min-height: 36px;
-  align-items: stretch;
-  border-bottom: 1px solid #f5f5f5;
-}
-.gantt-title {
-  width: 300px;
-  padding: 6px 8px;
-  font-size: 13px;
-  word-break: break-all;
-  white-space: normal;
-  line-height: 1.4;
-}
+.gantt-scroll-header { flex: 1; overflow-x: auto; overflow-y: hidden; }
+.gantt-body-row { display: flex; align-items: flex-start; }
+.gantt-fixed-body { width: 400px; flex-shrink: 0; background: white; border-right: 1px solid #e0e0e0; }
+.gantt-scroll-body { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; }
+.gantt-left-row { display: flex; min-height: 36px; align-items: stretch; border-bottom: 1px solid #f5f5f5; }
+.gantt-title { width: 300px; padding: 6px 8px; font-size: 13px; word-break: break-all; white-space: normal; line-height: 1.4; }
 .gantt-title.child { padding-left: 24px; }
-.gantt-assignee {
-  width: 100px;
-  padding: 6px 8px;
-  font-size: 13px;
-  border-left: 1px solid #eee;
-  display: flex;
-  align-items: center;
-  word-break: break-all;
-}
-.gantt-header-months,
-.gantt-header-days {
-  display: flex;
-  position: relative;
-}
+.gantt-assignee { width: 100px; padding: 6px 8px; font-size: 13px; border-left: 1px solid #eee; display: flex; align-items: center; word-break: break-all; }
+.gantt-header-months, .gantt-header-days { display: flex; position: relative; }
 .gantt-header-months { height: 28px; align-items: flex-end; font-size: 13px; font-weight: 600; color: #333; }
 .gantt-header-days { font-size: 11px; color: #666; }
 .gantt-header-days span { min-width: 32px; text-align: center; padding: 4px 0; flex-shrink: 0; }
 .gantt-day-sat { background: #e3f2fd; }
 .gantt-day-sun { background: #ffebee; }
 .gantt-header-months .month-label { position: absolute; top: 0; font-size: 13px; font-weight: 600; }
-.gantt-bar-row {
-  min-height: 36px;
-  position: relative;
-  border-bottom: 1px solid #f5f5f5;
-}
+.gantt-bar-row { min-height: 36px; position: relative; border-bottom: 1px solid #f5f5f5; }
 .gantt-bar { position: absolute; height: 16px; top: 10px; background: #42a5f5; border-radius: 2px; overflow: hidden; }
 .gantt-progress { height: 100%; background: #1e88e5; }
 .gantt-grid { position: absolute; top: 0; bottom: 0; left: 0; right: 0; pointer-events: none; }
@@ -159,16 +92,12 @@ tr:hover { background: #f9f9f9; }
 .assignee-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .assignee-tag { background: #e3f2fd; padding: 4px 10px; border-radius: 12px; font-size: 13px; }
 .color-picker { width: 36px; height: 28px; border: none; padding: 0; cursor: pointer; vertical-align: middle; }
-.memo-display {
-  white-space: pre-wrap;
-  background: #fafafa;
-  padding: 12px;
-  border-radius: 4px;
-  border: 1px solid #eee;
-  margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.5;
-}
+.memo-display { white-space: pre-wrap; background: #fafafa; padding: 12px; border-radius: 4px; border: 1px solid #eee; margin-top: 6px; font-size: 13.5px; line-height: 1.5; }
+.diff-item { margin: 8px 0; padding: 10px; border: 1px solid #eee; border-radius: 4px; background: #fafafa; }
+.diff-item label { cursor: pointer; display: flex; align-items: flex-start; gap: 8px; }
+.diff-add { border-left: 4px solid #388e3c; }
+.diff-delete { border-left: 4px solid #d32f2f; }
+.diff-modify { border-left: 4px solid #1976d2; }
 .sidebar-top-mode { display: none; }
 @media (max-width: 60vw) {
   .main-container { flex-direction: column; }
@@ -176,4 +105,29 @@ tr:hover { background: #f9f9f9; }
   .sidebar.collapsed { width: 100% !important; height: 48px; }
   .sidebar .nav-item { padding: 10px 16px; }
   .sidebar-bottom { margin-top: 0; padding: 8px; }
+}
+
+/* 既存のCSSはそのまま + 以下を追加 */
+
+#bulkTable th, #bulkTable td {
+  border: 1px solid #ddd;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+#bulkTable input, #bulkTable select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+#bulkTable .delete-row {
+  background: #d32f2f;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
 }
