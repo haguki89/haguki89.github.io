@@ -20,10 +20,6 @@
         <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
         <span>ダッシュボード</span>
       </div>
-      <div class="nav-item" onclick="openIssuePage()" id="nav-add">
-        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-        <span>タスクの追加</span>
-      </div>
       <div class="nav-item" onclick="switchView('list')" id="nav-list">
         <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
         <span>タスク</span>
@@ -59,6 +55,7 @@
           <option value="done">完了</option>
           <option value="hold">保留</option>
         </select>
+        <button onclick="openNewTaskModal()" style="margin-left:8px;">新規登録</button>
         <button onclick="openBulkModal()" style="margin-left:8px;">一括登録</button>
         <span id="ganttControls" style="display:none; margin-left:12px;">
           開始日: <input type="date" id="ganttStartDate" onchange="renderGantt()">
@@ -69,7 +66,6 @@
       <div id="boardView" class="view"></div>
       <div id="ganttView" class="view"></div>
       <div id="memoView" class="view"></div>
-      <div id="issueFormView" class="view"></div>
       <div id="settingsView" class="view"></div>
     </main>
   </div>
@@ -128,6 +124,14 @@
       <button type="button" class="secondary" onclick="closeBulkModal()">キャンセル</button>
       <button type="button" onclick="saveBulkTickets()">登録する</button>
     </div>
+  </div>
+</div>
+
+<div id="taskModal" class="modal">
+  <div class="modal-content" style="max-width:700px; max-height:90vh; overflow:auto; margin: 2% auto;">
+    <h2 style="margin-top:0;" id="taskModalTitle">タスク照会</h2>
+    <div id="taskModalBody"></div>
+    <div class="modal-actions" id="taskModalActions"></div>
   </div>
 </div>
 

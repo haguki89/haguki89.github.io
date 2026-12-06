@@ -131,3 +131,6 @@ tr:hover { background: #f9f9f9; }
   cursor: pointer;
   font-size: 12px;
 }
+.task-row { cursor: pointer; }
+.task-row:hover { background: #f0f7ff; }
+.view-only { background: #fafafa; padding: 8px 10px; border-radius: 4px; border: 1px solid #eee; min-height: 38px; }

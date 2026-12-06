@@ -15,6 +15,7 @@ let sortKey = null;
 let sortAsc = true;
 let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
 let pendingDiffs = [];
+let isFullEditMode = false;
 
 if (projects.length === 0) {
   projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'], themeColor: '#1b5e20', memo: '' });
@@ -125,7 +126,7 @@ function switchView(view) {
   if (viewEl) viewEl.classList.add('active');
   const nav = document.getElementById('nav-' + view);
   if (nav) nav.classList.add('active');
-  const showToolbar = !['settings', 'home', 'issueForm', 'memo'].includes(view);
+  const showToolbar = !['settings', 'home', 'memo'].includes(view);
   const toolbar = document.getElementById('mainToolbar');
   if (toolbar) toolbar.style.display = showToolbar ? 'flex' : 'none';
   const ganttControls = document.getElementById('ganttControls');
@@ -147,7 +148,6 @@ function renderCurrent() {
   else if (currentView === 'gantt') renderGantt();
   else if (currentView === 'memo') renderMemo();
   else if (currentView === 'settings') renderSettings();
-  else if (currentView === 'issueForm') renderIssueForm();
 }
 
 function getWeekRange(date) {
@@ -304,13 +304,12 @@ function renderList() {
     <th style="width:110px" onclick="setSort('startDate')">開始日 <span class="sort-icon">${icon('startDate')}</span></th>
     <th style="width:110px" onclick="setSort('dueDate')">期限 <span class="sort-icon">${icon('dueDate')}</span></th>
     <th style="width:70px">進捗</th>
-    <th style="width:70px"></th>
   </tr></thead><tbody>`;
   list.forEach(t => {
     const overdueClass = isOverdue(t) ? 'overdue' : '';
     const titleClass = t.isChild ? 'child-task' : '';
     const indicator = t.isChild ? '<span class="child-indicator">└</span>' : '';
-    html += `<tr>
+    html += `<tr class="task-row" onclick="openTaskView(${t.id})">
       <td>${t.id}</td>
       <td class="${titleClass}">${indicator}${escapeHtml(t.title)}</td>
       <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
@@ -319,7 +318,6 @@ function renderList() {
       <td>${t.startDate || '-'}</td>
       <td class="${overdueClass}">${t.dueDate || '-'}</td>
       <td>${t.progress}%</td>
-      <td><button onclick="openIssuePage(${t.id})" style="padding:4px 8px;font-size:12px">編集</button></td>
     </tr>`;
   });
   html += '</tbody></table>';
@@ -336,7 +334,7 @@ function renderBoard() {
     html += `<div class="column" data-status="${status}" ondragover="event.preventDefault()" ondrop="onDrop(event, '${status}')">
       <h3>${STATUS_LABELS[status]} <span style="font-weight:normal;font-size:13px;color:#555">(${items.length})</span></h3>`;
     items.forEach(t => {
-      html += `<div class="ticket" draggable="true" ondragstart="onDragStart(event, ${t.id})" onclick="openIssuePage(${t.id})">
+      html += `<div class="ticket" draggable="true" ondragstart="onDragStart(event, ${t.id})" onclick="openTaskView(${t.id})">
         <div class="ticket-title">${escapeHtml(t.title)}</div>
         <div class="ticket-meta">
           <span class="badge ${STATUS_CLASS[t.status]}" style="font-size:11px;padding:1px 8px">${STATUS_LABELS[t.status]}</span>
@@ -516,19 +514,46 @@ function saveMemo() {
   }
 }
 
-function renderIssueForm() {
-  const isEdit = editingTicketId !== null;
-  const t = isEdit ? tickets.find(x => x.id === editingTicketId) : {};
-  const targetProjectId = isEdit ? t.projectId : currentProjectId;
+function openNewTaskModal() {
+  editingTicketId = null;
+  isFullEditMode = true;
+  renderTaskModal();
+  document.getElementById('taskModal').style.display = 'block';
+}
+
+function openTaskView(id) {
+  editingTicketId = id;
+  isFullEditMode = false;
+  renderTaskModal();
+  document.getElementById('taskModal').style.display = 'block';
+}
+
+function closeTaskModal() {
+  document.getElementById('taskModal').style.display = 'none';
+  editingTicketId = null;
+}
+
+function switchToFullEdit() {
+  isFullEditMode = true;
+  renderTaskModal();
+}
+
+function renderTaskModal() {
+  const isNew = editingTicketId === null;
+  const t = isNew ? {} : tickets.find(x => x.id === editingTicketId) || {};
+  const targetProjectId = isNew ? currentProjectId : t.projectId;
   const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
   const possibleParents = tickets.filter(x => 
     x.projectId == targetProjectId && 
     x.id !== editingTicketId && 
     !x.parentId
   );
-  let html = `<div class="form-page">
-    <h2 style="margin-top:0;">${isEdit ? 'タスクの編集' : '新規タスク'}</h2>
-    <form onsubmit="saveTicket(event)">
+
+  document.getElementById('taskModalTitle').textContent = isNew ? '新規タスク' : (isFullEditMode ? 'タスク編集' : 'タスク照会');
+
+  let bodyHtml = '';
+  if (isFullEditMode || isNew) {
+    bodyHtml = `
       <div class="form-group"><label>登録先イベント *</label>
         <select id="targetProject" onchange="updateAssigneeOnProjectChange()">
           ${projects.map(p => `<option value="${p.id}" ${p.id == targetProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
@@ -566,19 +591,60 @@ function renderIssueForm() {
       <div class="form-group"><label>開始日</label><input type="date" id="startDate" value="${t.startDate || ''}"></div>
       <div class="form-group"><label>期限</label><input type="date" id="dueDate" value="${t.dueDate || ''}"></div>
       <div class="form-group"><label>進捗率 (%)</label><input type="number" id="progress" min="0" max="100" value="${t.progress || 0}"></div>
-      <div style="display:flex;gap:8px;margin-top:16px;">
-        <button type="button" class="secondary" onclick="switchView('list')">キャンセル</button>
-        ${isEdit ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
-        <button type="submit">保存</button>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="form-group"><label>タイトル</label><div class="view-only">${escapeHtml(t.title || '')}</div></div>
+      <div class="form-group"><label>説明</label><div class="view-only" style="white-space:pre-wrap;">${escapeHtml(t.description || '') || '-'}</div></div>
+      <div class="form-group"><label>担当者</label>
+        <select id="assignee">
+          <option value="">未設定</option>
+          ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${t.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+        </select>
       </div>
-    </form>
-  </div>`;
-  const issueFormView = document.getElementById('issueFormView');
-  if (issueFormView) issueFormView.innerHTML = html;
+      <div class="form-group"><label>ステータス</label>
+        <select id="status">
+          <option value="todo" ${t.status==='todo'?'selected':''}>未着手</option>
+          <option value="inprogress" ${t.status==='inprogress'?'selected':''}>進行中</option>
+          <option value="done" ${t.status==='done'?'selected':''}>完了</option>
+          <option value="hold" ${t.status==='hold'?'selected':''}>保留</option>
+        </select>
+      </div>
+      <div class="form-group"><label>優先度</label>
+        <select id="priority">
+          <option value="low" ${t.priority==='low'?'selected':''}>低</option>
+          <option value="medium" ${t.priority==='medium'?'selected':''}>中</option>
+          <option value="high" ${t.priority==='high'?'selected':''}>高</option>
+        </select>
+      </div>
+      <div class="form-group"><label>開始日</label><input type="date" id="startDate" value="${t.startDate || ''}"></div>
+      <div class="form-group"><label>期限</label><input type="date" id="dueDate" value="${t.dueDate || ''}"></div>
+      <div class="form-group"><label>進捗率</label><div class="view-only">${t.progress || 0}%</div></div>
+    `;
+  }
+
+  document.getElementById('taskModalBody').innerHTML = bodyHtml;
+
+  let actions = '';
+  if (isNew || isFullEditMode) {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">キャンセル</button>
+      ${!isNew ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
+      <button type="button" onclick="saveTicketFromModal()">保存</button>
+    `;
+  } else {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>
+      <button type="button" onclick="switchToFullEdit()">編集</button>
+      <button type="button" onclick="savePartialFromModal()">更新</button>
+    `;
+  }
+  document.getElementById('taskModalActions').innerHTML = actions;
 }
 
 function updateAssigneeOnProjectChange() {
-  const projId = document.getElementById('targetProject').value;
+  const projId = document.getElementById('targetProject')?.value;
+  if (!projId) return;
   const proj = projects.find(p => p.id == projId) || { assignees: [] };
   const select = document.getElementById('assignee');
   if (!select) return;
@@ -588,29 +654,25 @@ function updateAssigneeOnProjectChange() {
   if (current) select.value = current;
 }
 
-function openIssuePage(id = null) {
-  editingTicketId = id;
-  switchView('issueForm');
-  const navAdd = document.getElementById('nav-add');
-  if (navAdd) navAdd.classList.add('active');
-}
-
-function saveTicket(e) {
-  e.preventDefault();
-  const targetProjectId = parseInt(document.getElementById('targetProject').value);
-  const parentIdVal = document.getElementById('parentId').value;
+function saveTicketFromModal() {
+  const targetProjectId = parseInt(document.getElementById('targetProject')?.value || currentProjectId);
+  const parentIdVal = document.getElementById('parentId')?.value;
   const data = {
-    title: document.getElementById('title').value.trim(),
-    description: document.getElementById('description').value.trim(),
-    assignee: document.getElementById('assignee').value,
-    status: document.getElementById('status').value,
-    priority: document.getElementById('priority').value,
-    startDate: document.getElementById('startDate').value,
-    dueDate: document.getElementById('dueDate').value,
-    progress: parseInt(document.getElementById('progress').value) || 0,
+    title: document.getElementById('title')?.value.trim() || '',
+    description: document.getElementById('description')?.value.trim() || '',
+    assignee: document.getElementById('assignee')?.value || '',
+    status: document.getElementById('status')?.value || 'todo',
+    priority: document.getElementById('priority')?.value || 'medium',
+    startDate: document.getElementById('startDate')?.value || '',
+    dueDate: document.getElementById('dueDate')?.value || '',
+    progress: parseInt(document.getElementById('progress')?.value) || 0,
     projectId: targetProjectId,
     parentId: parentIdVal ? parseInt(parentIdVal) : null
   };
+  if (!data.title) {
+    alert('タイトルは必須です');
+    return;
+  }
   if (editingTicketId) {
     const idx = tickets.findIndex(t => t.id == editingTicketId);
     if (idx !== -1) tickets[idx] = { ...tickets[idx], ...data };
@@ -618,8 +680,25 @@ function saveTicket(e) {
     tickets.push({ id: nextId++, ...data, createdAt: new Date().toISOString() });
   }
   saveData();
-  editingTicketId = null;
-  switchView('list');
+  closeTaskModal();
+  renderCurrent();
+}
+
+function savePartialFromModal() {
+  if (!editingTicketId) return;
+  const idx = tickets.findIndex(t => t.id == editingTicketId);
+  if (idx === -1) return;
+  tickets[idx] = {
+    ...tickets[idx],
+    assignee: document.getElementById('assignee')?.value || '',
+    status: document.getElementById('status')?.value || 'todo',
+    priority: document.getElementById('priority')?.value || 'medium',
+    startDate: document.getElementById('startDate')?.value || '',
+    dueDate: document.getElementById('dueDate')?.value || ''
+  };
+  saveData();
+  closeTaskModal();
+  renderCurrent();
 }
 
 function deleteCurrent() {
@@ -629,8 +708,8 @@ function deleteCurrent() {
     });
     tickets = tickets.filter(t => t.id !== editingTicketId);
     saveData();
-    editingTicketId = null;
-    switchView('list');
+    closeTaskModal();
+    renderCurrent();
   }
 }
 
@@ -767,10 +846,8 @@ function exportProjectData() {
   const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-
   const safeName = (proj.name || 'event').replace(/[\\/:*?"<>|]/g, '_');
   a.download = `gumTask-${safeName}-sync.json`;
-
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -960,24 +1037,6 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 }
 
-// 初期化
-document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
-updateProjectSelect();
-applyThemeColor();
-renderCurrent();
-
-const projectModal = document.getElementById('projectModal');
-if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
-const diffModal = document.getElementById('diffModal');
-if (diffModal) diffModal.onclick = function(e) { if (e.target === this) closeDiffModal(); };
-
-function checkWidth() {
-  const isNarrow = window.innerWidth <= window.screen.width * 0.6;
-  document.body.classList.toggle('narrow', isNarrow);
-}
-window.addEventListener('resize', checkWidth);
-checkWidth();
-
 // ===== 一括登録関連 =====
 let bulkRowCount = 0;
 
@@ -1072,7 +1131,6 @@ function saveBulkTickets() {
   }
 }
 
-// 貼り付け対応
 document.addEventListener('paste', function(e) {
   const modal = document.getElementById('bulkModal');
   if (!modal || modal.style.display !== 'block') return;
@@ -1086,7 +1144,6 @@ document.addEventListener('paste', function(e) {
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   if (lines.length === 0) return;
 
-  // 現在の行をクリアして貼り付け内容で埋める
   document.getElementById('bulkTableBody').innerHTML = '';
   bulkRowCount = 0;
 
@@ -1103,7 +1160,24 @@ document.addEventListener('paste', function(e) {
   });
 });
 
-// モーダル外クリックで閉じる
-document.getElementById('bulkModal')?.addEventListener('click', function(e) {
-  if (e.target === this) closeBulkModal();
-});
+// 初期化
+document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
+updateProjectSelect();
+applyThemeColor();
+renderCurrent();
+
+const projectModal = document.getElementById('projectModal');
+if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
+const diffModal = document.getElementById('diffModal');
+if (diffModal) diffModal.onclick = function(e) { if (e.target === this) closeDiffModal(); };
+const bulkModal = document.getElementById('bulkModal');
+if (bulkModal) bulkModal.onclick = function(e) { if (e.target === this) closeBulkModal(); };
+const taskModal = document.getElementById('taskModal');
+if (taskModal) taskModal.onclick = function(e) { if (e.target === this) closeTaskModal(); };
+
+function checkWidth() {
+  const isNarrow = window.innerWidth <= window.screen.width * 0.6;
+  document.body.classList.toggle('narrow', isNarrow);
+}
+window.addEventListener('resize', checkWidth);
+checkWidth();
