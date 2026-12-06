@@ -17,6 +17,14 @@ let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
 let pendingDiffs = [];
 let isFullEditMode = false;
 
+// 旧データの担当者を配列に移行
+tickets.forEach(t => {
+  if (t.assignee && !t.assignees) {
+    t.assignees = t.assignee ? [t.assignee] : [];
+  }
+  if (!t.assignees) t.assignees = [];
+});
+
 if (projects.length === 0) {
   projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'], themeColor: '#1b5e20', memo: '' });
   currentProjectId = 1;
@@ -24,11 +32,11 @@ if (projects.length === 0) {
   const today = new Date();
   const fmt = d => d.toISOString().slice(0,10);
   const samples = [
-    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignee: 'しなの', startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
-    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
-    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignee: 'まめひなた', startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
-    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignee: 'しなの', startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
-    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
+    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
+    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
+    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignees: ['まめひなた'], startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
+    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
+    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
   ];
   samples.forEach(s => {
     tickets.push({ id: nextId++, projectId: 1, description: '', parentId: null, ...s, createdAt: new Date().toISOString() });
@@ -89,6 +97,11 @@ function getHierarchicalTickets(list) {
     result.push({ ...t, isChild: true });
   });
   return result;
+}
+
+function formatAssignees(assignees) {
+  if (!assignees || assignees.length === 0) return '-';
+  return assignees.join(', ');
 }
 
 function updateProjectSelect() {
@@ -208,7 +221,7 @@ function renderHome() {
         <td>${escapeHtml(proj?.name || '-')}</td>
         <td>${escapeHtml(t.title)}</td>
         <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
-        <td>${escapeHtml(t.assignee || '-')}</td>
+        <td>${escapeHtml(formatAssignees(t.assignees))}</td>
         <td>${t.dueDate || '-'}</td>
       </tr>`;
     });
@@ -300,7 +313,7 @@ function renderList() {
     <th onclick="setSort('title')">件名 <span class="sort-icon">${icon('title')}</span></th>
     <th style="width:110px" onclick="setSort('status')">ステータス <span class="sort-icon">${icon('status')}</span></th>
     <th style="width:80px" onclick="setSort('priority')">優先度 <span class="sort-icon">${icon('priority')}</span></th>
-    <th style="width:120px" onclick="setSort('assignee')">担当者 <span class="sort-icon">${icon('assignee')}</span></th>
+    <th style="width:150px" onclick="setSort('assignee')">担当者 <span class="sort-icon">${icon('assignee')}</span></th>
     <th style="width:110px" onclick="setSort('startDate')">開始日 <span class="sort-icon">${icon('startDate')}</span></th>
     <th style="width:110px" onclick="setSort('dueDate')">期限 <span class="sort-icon">${icon('dueDate')}</span></th>
     <th style="width:70px">進捗</th>
@@ -314,7 +327,7 @@ function renderList() {
       <td class="${titleClass}">${indicator}${escapeHtml(t.title)}</td>
       <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
       <td class="priority-${t.priority}">${PRIORITY_LABELS[t.priority]}</td>
-      <td>${escapeHtml(t.assignee || '-')}</td>
+      <td>${escapeHtml(formatAssignees(t.assignees))}</td>
       <td>${t.startDate || '-'}</td>
       <td class="${overdueClass}">${t.dueDate || '-'}</td>
       <td>${t.progress}%</td>
@@ -338,7 +351,7 @@ function renderBoard() {
         <div class="ticket-title">${escapeHtml(t.title)}</div>
         <div class="ticket-meta">
           <span class="badge ${STATUS_CLASS[t.status]}" style="font-size:11px;padding:1px 8px">${STATUS_LABELS[t.status]}</span>
-          &nbsp; ${escapeHtml(t.assignee || '未設定')} ・ ${PRIORITY_LABELS[t.priority]} ・ ${t.progress}%${t.dueDate ? ' ・ ' + t.dueDate : ''}
+          &nbsp; ${escapeHtml(formatAssignees(t.assignees))} ・ ${PRIORITY_LABELS[t.priority]} ・ ${t.progress}%${t.dueDate ? ' ・ ' + t.dueDate : ''}
         </div>
       </div>`;
     });
@@ -405,7 +418,7 @@ function renderGantt() {
     leftRows += `
       <div class="gantt-left-row">
         <div class="${titleClass}">${t.isChild ? '└ ' : ''}${escapeHtml(t.title)}</div>
-        <div class="gantt-assignee">${escapeHtml(t.assignee || '-')}</div>
+        <div class="gantt-assignee">${escapeHtml(formatAssignees(t.assignees))}</div>
       </div>`;
     let barHtml = '';
     if (t.startDate && t.dueDate) {
@@ -538,10 +551,38 @@ function switchToFullEdit() {
   renderTaskModal();
 }
 
+function createFromReference() {
+  if (!editingTicketId) return;
+  const original = tickets.find(t => t.id === editingTicketId);
+  if (!original) return;
+  editingTicketId = null;
+  isFullEditMode = true;
+  window._tempReference = { ...original, id: undefined };
+  renderTaskModal();
+}
+
+function buildAssigneeRows(proj, selectedAssignees = []) {
+  const list = selectedAssignees.length > 0 ? selectedAssignees : [''];
+  return list.map((sel, idx) => `
+    <div class="assignee-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
+      <select class="assignee-select" style="flex:1;">
+        <option value="">未設定</option>
+        ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${sel === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+      </select>
+      <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+      ${idx === list.length - 1 ? `<button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>` : ''}
+    </div>
+  `).join('');
+}
+
 function renderTaskModal() {
   const isNew = editingTicketId === null;
-  const t = isNew ? {} : tickets.find(x => x.id === editingTicketId) || {};
-  const targetProjectId = isNew ? currentProjectId : t.projectId;
+  let t = isNew ? (window._tempReference || {}) : tickets.find(x => x.id === editingTicketId) || {};
+  if (window._tempReference && isNew) {
+    t = window._tempReference;
+    delete window._tempReference;
+  }
+  const targetProjectId = isNew ? (t.projectId || currentProjectId) : t.projectId;
   const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
   const possibleParents = tickets.filter(x => 
     x.projectId == targetProjectId && 
@@ -550,6 +591,8 @@ function renderTaskModal() {
   );
 
   document.getElementById('taskModalTitle').textContent = isNew ? '新規タスク' : (isFullEditMode ? 'タスク編集' : 'タスク照会');
+
+  const assigneeRowsHtml = buildAssigneeRows(proj, t.assignees || []);
 
   let bodyHtml = '';
   if (isFullEditMode || isNew) {
@@ -568,10 +611,7 @@ function renderTaskModal() {
       <div class="form-group"><label>タイトル *</label><input type="text" id="title" value="${escapeHtml(t.title || '')}" required></div>
       <div class="form-group"><label>説明</label><textarea id="description" rows="4">${escapeHtml(t.description || '')}</textarea></div>
       <div class="form-group"><label>担当者</label>
-        <select id="assignee">
-          <option value="">未設定</option>
-          ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${t.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
-        </select>
+        <div id="assigneeContainer">${assigneeRowsHtml}</div>
       </div>
       <div class="form-group"><label>ステータス</label>
         <select id="status">
@@ -597,10 +637,7 @@ function renderTaskModal() {
       <div class="form-group"><label>タイトル</label><div class="view-only">${escapeHtml(t.title || '')}</div></div>
       <div class="form-group"><label>説明</label><div class="view-only" style="white-space:pre-wrap;">${escapeHtml(t.description || '') || '-'}</div></div>
       <div class="form-group"><label>担当者</label>
-        <select id="assignee">
-          <option value="">未設定</option>
-          ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${t.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
-        </select>
+        <div id="assigneeContainer">${assigneeRowsHtml}</div>
       </div>
       <div class="form-group"><label>ステータス</label>
         <select id="status">
@@ -619,7 +656,7 @@ function renderTaskModal() {
       </div>
       <div class="form-group"><label>開始日</label><input type="date" id="startDate" value="${t.startDate || ''}"></div>
       <div class="form-group"><label>期限</label><input type="date" id="dueDate" value="${t.dueDate || ''}"></div>
-      <div class="form-group"><label>進捗率</label><div class="view-only">${t.progress || 0}%</div></div>
+      <div class="form-group"><label>進捗率 (%)</label><input type="number" id="progress" min="0" max="100" value="${t.progress || 0}"></div>
     `;
   }
 
@@ -635,6 +672,8 @@ function renderTaskModal() {
   } else {
     actions = `
       <button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>
+      <button type="button" class="danger" onclick="deleteCurrent()">削除</button>
+      <button type="button" onclick="createFromReference()">参照作成</button>
       <button type="button" onclick="switchToFullEdit()">編集</button>
       <button type="button" onclick="savePartialFromModal()">更新</button>
     `;
@@ -642,16 +681,79 @@ function renderTaskModal() {
   document.getElementById('taskModalActions').innerHTML = actions;
 }
 
+function addAssigneeRow() {
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const proj = getCurrentProject();
+  const div = document.createElement('div');
+  div.className = 'assignee-row';
+  div.style.cssText = 'display:flex; gap:6px; margin-bottom:6px; align-items:center;';
+  div.innerHTML = `
+    <select class="assignee-select" style="flex:1;">
+      <option value="">未設定</option>
+      ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
+    </select>
+    <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+    <button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>
+  `;
+  const lastBtn = container.querySelector('.assignee-row:last-child button:last-child');
+  if (lastBtn && lastBtn.textContent === '＋') lastBtn.remove();
+  container.appendChild(div);
+}
+
+function removeAssigneeRow(btn) {
+  const row = btn.closest('.assignee-row');
+  if (row) row.remove();
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const rows = container.querySelectorAll('.assignee-row');
+  if (rows.length === 0) {
+    addAssigneeRow();
+    return;
+  }
+  const lastRow = rows[rows.length - 1];
+  if (!lastRow.querySelector('button:last-child') || lastRow.querySelector('button:last-child').textContent !== '＋') {
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.style.padding = '4px 10px';
+    plus.textContent = '＋';
+    plus.onclick = addAssigneeRow;
+    lastRow.appendChild(plus);
+  }
+}
+
+function getSelectedAssignees() {
+  const selects = document.querySelectorAll('.assignee-select');
+  const result = [];
+  selects.forEach(sel => {
+    if (sel.value) result.push(sel.value);
+  });
+  return [...new Set(result)];
+}
+
 function updateAssigneeOnProjectChange() {
   const projId = document.getElementById('targetProject')?.value;
   if (!projId) return;
   const proj = projects.find(p => p.id == projId) || { assignees: [] };
-  const select = document.getElementById('assignee');
-  if (!select) return;
-  const current = select.value;
-  select.innerHTML = '<option value="">未設定</option>' +
-    (proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-  if (current) select.value = current;
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const current = getSelectedAssignees();
+  container.innerHTML = '';
+  const list = current.length > 0 ? current : [''];
+  list.forEach((sel, idx) => {
+    const div = document.createElement('div');
+    div.className = 'assignee-row';
+    div.style.cssText = 'display:flex; gap:6px; margin-bottom:6px; align-items:center;';
+    div.innerHTML = `
+      <select class="assignee-select" style="flex:1;">
+        <option value="">未設定</option>
+        ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${sel === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+      </select>
+      <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+      ${idx === list.length - 1 ? `<button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>` : ''}
+    `;
+    container.appendChild(div);
+  });
 }
 
 function saveTicketFromModal() {
@@ -660,7 +762,7 @@ function saveTicketFromModal() {
   const data = {
     title: document.getElementById('title')?.value.trim() || '',
     description: document.getElementById('description')?.value.trim() || '',
-    assignee: document.getElementById('assignee')?.value || '',
+    assignees: getSelectedAssignees(),
     status: document.getElementById('status')?.value || 'todo',
     priority: document.getElementById('priority')?.value || 'medium',
     startDate: document.getElementById('startDate')?.value || '',
@@ -690,11 +792,12 @@ function savePartialFromModal() {
   if (idx === -1) return;
   tickets[idx] = {
     ...tickets[idx],
-    assignee: document.getElementById('assignee')?.value || '',
+    assignees: getSelectedAssignees(),
     status: document.getElementById('status')?.value || 'todo',
     priority: document.getElementById('priority')?.value || 'medium',
     startDate: document.getElementById('startDate')?.value || '',
-    dueDate: document.getElementById('dueDate')?.value || ''
+    dueDate: document.getElementById('dueDate')?.value || '',
+    progress: parseInt(document.getElementById('progress')?.value) || 0
   };
   saveData();
   closeTaskModal();
@@ -864,6 +967,10 @@ function importData(e) {
       if (Array.isArray(data.projects) && Array.isArray(data.tickets)) {
         projects = data.projects;
         tickets = data.tickets;
+        tickets.forEach(t => {
+          if (t.assignee && !t.assignees) t.assignees = t.assignee ? [t.assignee] : [];
+          if (!t.assignees) t.assignees = [];
+        });
         nextProjectId = data.nextProjectId || nextProjectId;
         nextId = data.nextId || nextId;
         currentProjectId = data.currentProjectId || (projects[0]?.id || 0);
@@ -957,9 +1064,10 @@ function showDiffModal(imported) {
       html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="ticket-add-${imp.id}" checked> タスク追加: #${imp.id} ${escapeHtml(imp.title)}</label></div>`;
     } else {
       const changes = [];
-      ['title','description','assignee','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
+      ['title','description','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
         if (String(curr[f] || '') !== String(imp[f] || '')) changes.push(f);
       });
+      if (JSON.stringify(curr.assignees || []) !== JSON.stringify(imp.assignees || [])) changes.push('assignees');
       if (changes.length > 0) {
         pendingDiffs.push({ type: 'ticket-modify', id: imp.id, ticket: imp, key: `ticket-mod-${imp.id}` });
         html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="ticket-mod-${imp.id}" checked> タスク更新: #${imp.id} ${escapeHtml(imp.title)}（${changes.join(', ')}）</label></div>`;
@@ -1012,6 +1120,7 @@ function applySelectedDiffs() {
       proj.assignees = (proj.assignees || []).filter(a => a !== diff.value);
     } else if (diff.type === 'ticket-add') {
       const newTicket = { ...diff.ticket, projectId: settingsProjectId };
+      if (!newTicket.assignees) newTicket.assignees = [];
       if (!tickets.some(t => t.id === newTicket.id)) {
         tickets.push(newTicket);
         if (newTicket.id >= nextId) nextId = newTicket.id + 1;
@@ -1019,7 +1128,9 @@ function applySelectedDiffs() {
     } else if (diff.type === 'ticket-modify') {
       const idx = tickets.findIndex(t => t.id === diff.id);
       if (idx !== -1) {
-        tickets[idx] = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
+        const updated = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
+        if (!updated.assignees) updated.assignees = [];
+        tickets[idx] = updated;
       }
     } else if (diff.type === 'ticket-delete') {
       tickets = tickets.filter(t => t.id !== diff.id);
@@ -1076,7 +1187,7 @@ function addBulkRow(data = {}) {
     <td>
       <select class="bulk-assignee">
         <option value="">未設定</option>
-        ${assignees.map(a => `<option value="${escapeHtml(a)}" ${data.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+        ${assignees.map(a => `<option value="${escapeHtml(a)}" ${(data.assignees || []).includes(a) ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
       </select>
     </td>
     <td><input type="date" class="bulk-start" value="${data.startDate || ''}"></td>
@@ -1106,10 +1217,11 @@ function saveBulkTickets() {
   rows.forEach(tr => {
     const title = tr.querySelector('.bulk-title')?.value.trim();
     if (!title) return;
+    const assignee = tr.querySelector('.bulk-assignee')?.value || '';
     const data = {
       title,
       priority: tr.querySelector('.bulk-priority')?.value || 'medium',
-      assignee: tr.querySelector('.bulk-assignee')?.value || '',
+      assignees: assignee ? [assignee] : [],
       startDate: tr.querySelector('.bulk-start')?.value || '',
       dueDate: tr.querySelector('.bulk-due')?.value || '',
       parentId: tr.querySelector('.bulk-parent')?.value ? parseInt(tr.querySelector('.bulk-parent').value) : null,
@@ -1152,7 +1264,7 @@ document.addEventListener('paste', function(e) {
     const data = {
       title: cols[0] || '',
       priority: (cols[1] || '').toLowerCase().includes('高') ? 'high' : (cols[1] || '').toLowerCase().includes('低') ? 'low' : 'medium',
-      assignee: cols[2] || '',
+      assignees: cols[2] ? [cols[2]] : [],
       startDate: cols[3] || '',
       dueDate: cols[4] || ''
     };
