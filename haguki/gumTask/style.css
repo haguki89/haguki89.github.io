@@ -131,3 +131,18 @@ tr:hover { background: #f9f9f9; }
   cursor: pointer;
   font-size: 12px;
 }
+.task-row { cursor: pointer; }
+.task-row:hover { background: #f0f7ff; }
+.view-only { background: #fafafa; padding: 8px 10px; border-radius: 4px; border: 1px solid #eee; min-height: 38px; }
+
+.assignee-multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.assignee-multi .tag {
+  background: #e3f2fd;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+}

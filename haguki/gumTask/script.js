@@ -15,6 +15,15 @@ let sortKey = null;
 let sortAsc = true;
 let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
 let pendingDiffs = [];
+let isFullEditMode = false;
+
+// 旧データの担当者を配列に移行
+tickets.forEach(t => {
+  if (t.assignee && !t.assignees) {
+    t.assignees = t.assignee ? [t.assignee] : [];
+  }
+  if (!t.assignees) t.assignees = [];
+});
 
 if (projects.length === 0) {
   projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'], themeColor: '#1b5e20', memo: '' });
@@ -23,11 +32,11 @@ if (projects.length === 0) {
   const today = new Date();
   const fmt = d => d.toISOString().slice(0,10);
   const samples = [
-    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignee: 'しなの', startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
-    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
-    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignee: 'まめひなた', startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
-    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignee: 'しなの', startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
-    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignee: 'ルルネ', startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
+    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
+    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
+    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignees: ['まめひなた'], startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
+    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
+    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
   ];
   samples.forEach(s => {
     tickets.push({ id: nextId++, projectId: 1, description: '', parentId: null, ...s, createdAt: new Date().toISOString() });
@@ -90,6 +99,11 @@ function getHierarchicalTickets(list) {
   return result;
 }
 
+function formatAssignees(assignees) {
+  if (!assignees || assignees.length === 0) return '-';
+  return assignees.join(', ');
+}
+
 function updateProjectSelect() {
   const select = document.getElementById('projectSelect');
   if (!select) return;
@@ -125,7 +139,7 @@ function switchView(view) {
   if (viewEl) viewEl.classList.add('active');
   const nav = document.getElementById('nav-' + view);
   if (nav) nav.classList.add('active');
-  const showToolbar = !['settings', 'home', 'issueForm', 'memo'].includes(view);
+  const showToolbar = !['settings', 'home', 'memo'].includes(view);
   const toolbar = document.getElementById('mainToolbar');
   if (toolbar) toolbar.style.display = showToolbar ? 'flex' : 'none';
   const ganttControls = document.getElementById('ganttControls');
@@ -147,7 +161,6 @@ function renderCurrent() {
   else if (currentView === 'gantt') renderGantt();
   else if (currentView === 'memo') renderMemo();
   else if (currentView === 'settings') renderSettings();
-  else if (currentView === 'issueForm') renderIssueForm();
 }
 
 function getWeekRange(date) {
@@ -208,7 +221,7 @@ function renderHome() {
         <td>${escapeHtml(proj?.name || '-')}</td>
         <td>${escapeHtml(t.title)}</td>
         <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
-        <td>${escapeHtml(t.assignee || '-')}</td>
+        <td>${escapeHtml(formatAssignees(t.assignees))}</td>
         <td>${t.dueDate || '-'}</td>
       </tr>`;
     });
@@ -300,26 +313,24 @@ function renderList() {
     <th onclick="setSort('title')">件名 <span class="sort-icon">${icon('title')}</span></th>
     <th style="width:110px" onclick="setSort('status')">ステータス <span class="sort-icon">${icon('status')}</span></th>
     <th style="width:80px" onclick="setSort('priority')">優先度 <span class="sort-icon">${icon('priority')}</span></th>
-    <th style="width:120px" onclick="setSort('assignee')">担当者 <span class="sort-icon">${icon('assignee')}</span></th>
+    <th style="width:150px" onclick="setSort('assignee')">担当者 <span class="sort-icon">${icon('assignee')}</span></th>
     <th style="width:110px" onclick="setSort('startDate')">開始日 <span class="sort-icon">${icon('startDate')}</span></th>
     <th style="width:110px" onclick="setSort('dueDate')">期限 <span class="sort-icon">${icon('dueDate')}</span></th>
     <th style="width:70px">進捗</th>
-    <th style="width:70px"></th>
   </tr></thead><tbody>`;
   list.forEach(t => {
     const overdueClass = isOverdue(t) ? 'overdue' : '';
     const titleClass = t.isChild ? 'child-task' : '';
     const indicator = t.isChild ? '<span class="child-indicator">└</span>' : '';
-    html += `<tr>
+    html += `<tr class="task-row" onclick="openTaskView(${t.id})">
       <td>${t.id}</td>
       <td class="${titleClass}">${indicator}${escapeHtml(t.title)}</td>
       <td><span class="badge ${STATUS_CLASS[t.status]}">${STATUS_LABELS[t.status]}</span></td>
       <td class="priority-${t.priority}">${PRIORITY_LABELS[t.priority]}</td>
-      <td>${escapeHtml(t.assignee || '-')}</td>
+      <td>${escapeHtml(formatAssignees(t.assignees))}</td>
       <td>${t.startDate || '-'}</td>
       <td class="${overdueClass}">${t.dueDate || '-'}</td>
       <td>${t.progress}%</td>
-      <td><button onclick="openIssuePage(${t.id})" style="padding:4px 8px;font-size:12px">編集</button></td>
     </tr>`;
   });
   html += '</tbody></table>';
@@ -336,11 +347,11 @@ function renderBoard() {
     html += `<div class="column" data-status="${status}" ondragover="event.preventDefault()" ondrop="onDrop(event, '${status}')">
       <h3>${STATUS_LABELS[status]} <span style="font-weight:normal;font-size:13px;color:#555">(${items.length})</span></h3>`;
     items.forEach(t => {
-      html += `<div class="ticket" draggable="true" ondragstart="onDragStart(event, ${t.id})" onclick="openIssuePage(${t.id})">
+      html += `<div class="ticket" draggable="true" ondragstart="onDragStart(event, ${t.id})" onclick="openTaskView(${t.id})">
         <div class="ticket-title">${escapeHtml(t.title)}</div>
         <div class="ticket-meta">
           <span class="badge ${STATUS_CLASS[t.status]}" style="font-size:11px;padding:1px 8px">${STATUS_LABELS[t.status]}</span>
-          &nbsp; ${escapeHtml(t.assignee || '未設定')} ・ ${PRIORITY_LABELS[t.priority]} ・ ${t.progress}%${t.dueDate ? ' ・ ' + t.dueDate : ''}
+          &nbsp; ${escapeHtml(formatAssignees(t.assignees))} ・ ${PRIORITY_LABELS[t.priority]} ・ ${t.progress}%${t.dueDate ? ' ・ ' + t.dueDate : ''}
         </div>
       </div>`;
     });
@@ -407,7 +418,7 @@ function renderGantt() {
     leftRows += `
       <div class="gantt-left-row">
         <div class="${titleClass}">${t.isChild ? '└ ' : ''}${escapeHtml(t.title)}</div>
-        <div class="gantt-assignee">${escapeHtml(t.assignee || '-')}</div>
+        <div class="gantt-assignee">${escapeHtml(formatAssignees(t.assignees))}</div>
       </div>`;
     let barHtml = '';
     if (t.startDate && t.dueDate) {
@@ -516,19 +527,76 @@ function saveMemo() {
   }
 }
 
-function renderIssueForm() {
-  const isEdit = editingTicketId !== null;
-  const t = isEdit ? tickets.find(x => x.id === editingTicketId) : {};
-  const targetProjectId = isEdit ? t.projectId : currentProjectId;
+function openNewTaskModal() {
+  editingTicketId = null;
+  isFullEditMode = true;
+  renderTaskModal();
+  document.getElementById('taskModal').style.display = 'block';
+}
+
+function openTaskView(id) {
+  editingTicketId = id;
+  isFullEditMode = false;
+  renderTaskModal();
+  document.getElementById('taskModal').style.display = 'block';
+}
+
+function closeTaskModal() {
+  document.getElementById('taskModal').style.display = 'none';
+  editingTicketId = null;
+}
+
+function switchToFullEdit() {
+  isFullEditMode = true;
+  renderTaskModal();
+}
+
+function createFromReference() {
+  if (!editingTicketId) return;
+  const original = tickets.find(t => t.id === editingTicketId);
+  if (!original) return;
+  editingTicketId = null;
+  isFullEditMode = true;
+  window._tempReference = { ...original, id: undefined };
+  renderTaskModal();
+}
+
+function buildAssigneeRows(proj, selectedAssignees = []) {
+  const list = selectedAssignees.length > 0 ? selectedAssignees : [''];
+  return list.map((sel, idx) => `
+    <div class="assignee-row" style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
+      <select class="assignee-select" style="flex:1;">
+        <option value="">未設定</option>
+        ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${sel === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+      </select>
+      <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+      ${idx === list.length - 1 ? `<button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderTaskModal() {
+  const isNew = editingTicketId === null;
+  let t = isNew ? (window._tempReference || {}) : tickets.find(x => x.id === editingTicketId) || {};
+  if (window._tempReference && isNew) {
+    t = window._tempReference;
+    delete window._tempReference;
+  }
+  const targetProjectId = isNew ? (t.projectId || currentProjectId) : t.projectId;
   const proj = projects.find(p => p.id == targetProjectId) || { assignees: [] };
   const possibleParents = tickets.filter(x => 
     x.projectId == targetProjectId && 
     x.id !== editingTicketId && 
     !x.parentId
   );
-  let html = `<div class="form-page">
-    <h2 style="margin-top:0;">${isEdit ? 'タスクの編集' : '新規タスク'}</h2>
-    <form onsubmit="saveTicket(event)">
+
+  document.getElementById('taskModalTitle').textContent = isNew ? '新規タスク' : (isFullEditMode ? 'タスク編集' : 'タスク照会');
+
+  const assigneeRowsHtml = buildAssigneeRows(proj, t.assignees || []);
+
+  let bodyHtml = '';
+  if (isFullEditMode || isNew) {
+    bodyHtml = `
       <div class="form-group"><label>登録先イベント *</label>
         <select id="targetProject" onchange="updateAssigneeOnProjectChange()">
           ${projects.map(p => `<option value="${p.id}" ${p.id == targetProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
@@ -543,10 +611,7 @@ function renderIssueForm() {
       <div class="form-group"><label>タイトル *</label><input type="text" id="title" value="${escapeHtml(t.title || '')}" required></div>
       <div class="form-group"><label>説明</label><textarea id="description" rows="4">${escapeHtml(t.description || '')}</textarea></div>
       <div class="form-group"><label>担当者</label>
-        <select id="assignee">
-          <option value="">未設定</option>
-          ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${t.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
-        </select>
+        <div id="assigneeContainer">${assigneeRowsHtml}</div>
       </div>
       <div class="form-group"><label>ステータス</label>
         <select id="status">
@@ -566,51 +631,150 @@ function renderIssueForm() {
       <div class="form-group"><label>開始日</label><input type="date" id="startDate" value="${t.startDate || ''}"></div>
       <div class="form-group"><label>期限</label><input type="date" id="dueDate" value="${t.dueDate || ''}"></div>
       <div class="form-group"><label>進捗率 (%)</label><input type="number" id="progress" min="0" max="100" value="${t.progress || 0}"></div>
-      <div style="display:flex;gap:8px;margin-top:16px;">
-        <button type="button" class="secondary" onclick="switchView('list')">キャンセル</button>
-        ${isEdit ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
-        <button type="submit">保存</button>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="form-group"><label>タイトル</label><div class="view-only">${escapeHtml(t.title || '')}</div></div>
+      <div class="form-group"><label>説明</label><div class="view-only" style="white-space:pre-wrap;">${escapeHtml(t.description || '') || '-'}</div></div>
+      <div class="form-group"><label>担当者</label>
+        <div id="assigneeContainer">${assigneeRowsHtml}</div>
       </div>
-    </form>
-  </div>`;
-  const issueFormView = document.getElementById('issueFormView');
-  if (issueFormView) issueFormView.innerHTML = html;
+      <div class="form-group"><label>ステータス</label>
+        <select id="status">
+          <option value="todo" ${t.status==='todo'?'selected':''}>未着手</option>
+          <option value="inprogress" ${t.status==='inprogress'?'selected':''}>進行中</option>
+          <option value="done" ${t.status==='done'?'selected':''}>完了</option>
+          <option value="hold" ${t.status==='hold'?'selected':''}>保留</option>
+        </select>
+      </div>
+      <div class="form-group"><label>優先度</label>
+        <select id="priority">
+          <option value="low" ${t.priority==='low'?'selected':''}>低</option>
+          <option value="medium" ${t.priority==='medium'?'selected':''}>中</option>
+          <option value="high" ${t.priority==='high'?'selected':''}>高</option>
+        </select>
+      </div>
+      <div class="form-group"><label>開始日</label><input type="date" id="startDate" value="${t.startDate || ''}"></div>
+      <div class="form-group"><label>期限</label><input type="date" id="dueDate" value="${t.dueDate || ''}"></div>
+      <div class="form-group"><label>進捗率 (%)</label><input type="number" id="progress" min="0" max="100" value="${t.progress || 0}"></div>
+    `;
+  }
+
+  document.getElementById('taskModalBody').innerHTML = bodyHtml;
+
+  let actions = '';
+  if (isNew || isFullEditMode) {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">キャンセル</button>
+      ${!isNew ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
+      <button type="button" onclick="saveTicketFromModal()">保存</button>
+    `;
+  } else {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>
+      <button type="button" class="danger" onclick="deleteCurrent()">削除</button>
+      <button type="button" onclick="createFromReference()">参照作成</button>
+      <button type="button" onclick="switchToFullEdit()">編集</button>
+      <button type="button" onclick="savePartialFromModal()">更新</button>
+    `;
+  }
+  document.getElementById('taskModalActions').innerHTML = actions;
+}
+
+function addAssigneeRow() {
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const proj = getCurrentProject();
+  const div = document.createElement('div');
+  div.className = 'assignee-row';
+  div.style.cssText = 'display:flex; gap:6px; margin-bottom:6px; align-items:center;';
+  div.innerHTML = `
+    <select class="assignee-select" style="flex:1;">
+      <option value="">未設定</option>
+      ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('')}
+    </select>
+    <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+    <button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>
+  `;
+  const lastBtn = container.querySelector('.assignee-row:last-child button:last-child');
+  if (lastBtn && lastBtn.textContent === '＋') lastBtn.remove();
+  container.appendChild(div);
+}
+
+function removeAssigneeRow(btn) {
+  const row = btn.closest('.assignee-row');
+  if (row) row.remove();
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const rows = container.querySelectorAll('.assignee-row');
+  if (rows.length === 0) {
+    addAssigneeRow();
+    return;
+  }
+  const lastRow = rows[rows.length - 1];
+  if (!lastRow.querySelector('button:last-child') || lastRow.querySelector('button:last-child').textContent !== '＋') {
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.style.padding = '4px 10px';
+    plus.textContent = '＋';
+    plus.onclick = addAssigneeRow;
+    lastRow.appendChild(plus);
+  }
+}
+
+function getSelectedAssignees() {
+  const selects = document.querySelectorAll('.assignee-select');
+  const result = [];
+  selects.forEach(sel => {
+    if (sel.value) result.push(sel.value);
+  });
+  return [...new Set(result)];
 }
 
 function updateAssigneeOnProjectChange() {
-  const projId = document.getElementById('targetProject').value;
+  const projId = document.getElementById('targetProject')?.value;
+  if (!projId) return;
   const proj = projects.find(p => p.id == projId) || { assignees: [] };
-  const select = document.getElementById('assignee');
-  if (!select) return;
-  const current = select.value;
-  select.innerHTML = '<option value="">未設定</option>' +
-    (proj.assignees || []).map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-  if (current) select.value = current;
+  const container = document.getElementById('assigneeContainer');
+  if (!container) return;
+  const current = getSelectedAssignees();
+  container.innerHTML = '';
+  const list = current.length > 0 ? current : [''];
+  list.forEach((sel, idx) => {
+    const div = document.createElement('div');
+    div.className = 'assignee-row';
+    div.style.cssText = 'display:flex; gap:6px; margin-bottom:6px; align-items:center;';
+    div.innerHTML = `
+      <select class="assignee-select" style="flex:1;">
+        <option value="">未設定</option>
+        ${(proj.assignees || []).map(a => `<option value="${escapeHtml(a)}" ${sel === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+      </select>
+      <button type="button" class="secondary" style="padding:4px 10px;" onclick="removeAssigneeRow(this)">－</button>
+      ${idx === list.length - 1 ? `<button type="button" style="padding:4px 10px;" onclick="addAssigneeRow()">＋</button>` : ''}
+    `;
+    container.appendChild(div);
+  });
 }
 
-function openIssuePage(id = null) {
-  editingTicketId = id;
-  switchView('issueForm');
-  const navAdd = document.getElementById('nav-add');
-  if (navAdd) navAdd.classList.add('active');
-}
-
-function saveTicket(e) {
-  e.preventDefault();
-  const targetProjectId = parseInt(document.getElementById('targetProject').value);
-  const parentIdVal = document.getElementById('parentId').value;
+function saveTicketFromModal() {
+  const targetProjectId = parseInt(document.getElementById('targetProject')?.value || currentProjectId);
+  const parentIdVal = document.getElementById('parentId')?.value;
   const data = {
-    title: document.getElementById('title').value.trim(),
-    description: document.getElementById('description').value.trim(),
-    assignee: document.getElementById('assignee').value,
-    status: document.getElementById('status').value,
-    priority: document.getElementById('priority').value,
-    startDate: document.getElementById('startDate').value,
-    dueDate: document.getElementById('dueDate').value,
-    progress: parseInt(document.getElementById('progress').value) || 0,
+    title: document.getElementById('title')?.value.trim() || '',
+    description: document.getElementById('description')?.value.trim() || '',
+    assignees: getSelectedAssignees(),
+    status: document.getElementById('status')?.value || 'todo',
+    priority: document.getElementById('priority')?.value || 'medium',
+    startDate: document.getElementById('startDate')?.value || '',
+    dueDate: document.getElementById('dueDate')?.value || '',
+    progress: parseInt(document.getElementById('progress')?.value) || 0,
     projectId: targetProjectId,
     parentId: parentIdVal ? parseInt(parentIdVal) : null
   };
+  if (!data.title) {
+    alert('タイトルは必須です');
+    return;
+  }
   if (editingTicketId) {
     const idx = tickets.findIndex(t => t.id == editingTicketId);
     if (idx !== -1) tickets[idx] = { ...tickets[idx], ...data };
@@ -618,8 +782,26 @@ function saveTicket(e) {
     tickets.push({ id: nextId++, ...data, createdAt: new Date().toISOString() });
   }
   saveData();
-  editingTicketId = null;
-  switchView('list');
+  closeTaskModal();
+  renderCurrent();
+}
+
+function savePartialFromModal() {
+  if (!editingTicketId) return;
+  const idx = tickets.findIndex(t => t.id == editingTicketId);
+  if (idx === -1) return;
+  tickets[idx] = {
+    ...tickets[idx],
+    assignees: getSelectedAssignees(),
+    status: document.getElementById('status')?.value || 'todo',
+    priority: document.getElementById('priority')?.value || 'medium',
+    startDate: document.getElementById('startDate')?.value || '',
+    dueDate: document.getElementById('dueDate')?.value || '',
+    progress: parseInt(document.getElementById('progress')?.value) || 0
+  };
+  saveData();
+  closeTaskModal();
+  renderCurrent();
 }
 
 function deleteCurrent() {
@@ -629,8 +811,8 @@ function deleteCurrent() {
     });
     tickets = tickets.filter(t => t.id !== editingTicketId);
     saveData();
-    editingTicketId = null;
-    switchView('list');
+    closeTaskModal();
+    renderCurrent();
   }
 }
 
@@ -767,10 +949,8 @@ function exportProjectData() {
   const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-
   const safeName = (proj.name || 'event').replace(/[\\/:*?"<>|]/g, '_');
   a.download = `gumTask-${safeName}-sync.json`;
-
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -787,6 +967,10 @@ function importData(e) {
       if (Array.isArray(data.projects) && Array.isArray(data.tickets)) {
         projects = data.projects;
         tickets = data.tickets;
+        tickets.forEach(t => {
+          if (t.assignee && !t.assignees) t.assignees = t.assignee ? [t.assignee] : [];
+          if (!t.assignees) t.assignees = [];
+        });
         nextProjectId = data.nextProjectId || nextProjectId;
         nextId = data.nextId || nextId;
         currentProjectId = data.currentProjectId || (projects[0]?.id || 0);
@@ -880,9 +1064,10 @@ function showDiffModal(imported) {
       html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="ticket-add-${imp.id}" checked> タスク追加: #${imp.id} ${escapeHtml(imp.title)}</label></div>`;
     } else {
       const changes = [];
-      ['title','description','assignee','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
+      ['title','description','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
         if (String(curr[f] || '') !== String(imp[f] || '')) changes.push(f);
       });
+      if (JSON.stringify(curr.assignees || []) !== JSON.stringify(imp.assignees || [])) changes.push('assignees');
       if (changes.length > 0) {
         pendingDiffs.push({ type: 'ticket-modify', id: imp.id, ticket: imp, key: `ticket-mod-${imp.id}` });
         html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="ticket-mod-${imp.id}" checked> タスク更新: #${imp.id} ${escapeHtml(imp.title)}（${changes.join(', ')}）</label></div>`;
@@ -935,6 +1120,7 @@ function applySelectedDiffs() {
       proj.assignees = (proj.assignees || []).filter(a => a !== diff.value);
     } else if (diff.type === 'ticket-add') {
       const newTicket = { ...diff.ticket, projectId: settingsProjectId };
+      if (!newTicket.assignees) newTicket.assignees = [];
       if (!tickets.some(t => t.id === newTicket.id)) {
         tickets.push(newTicket);
         if (newTicket.id >= nextId) nextId = newTicket.id + 1;
@@ -942,7 +1128,9 @@ function applySelectedDiffs() {
     } else if (diff.type === 'ticket-modify') {
       const idx = tickets.findIndex(t => t.id === diff.id);
       if (idx !== -1) {
-        tickets[idx] = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
+        const updated = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
+        if (!updated.assignees) updated.assignees = [];
+        tickets[idx] = updated;
       }
     } else if (diff.type === 'ticket-delete') {
       tickets = tickets.filter(t => t.id !== diff.id);
@@ -959,24 +1147,6 @@ function applySelectedDiffs() {
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
 }
-
-// 初期化
-document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
-updateProjectSelect();
-applyThemeColor();
-renderCurrent();
-
-const projectModal = document.getElementById('projectModal');
-if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
-const diffModal = document.getElementById('diffModal');
-if (diffModal) diffModal.onclick = function(e) { if (e.target === this) closeDiffModal(); };
-
-function checkWidth() {
-  const isNarrow = window.innerWidth <= window.screen.width * 0.6;
-  document.body.classList.toggle('narrow', isNarrow);
-}
-window.addEventListener('resize', checkWidth);
-checkWidth();
 
 // ===== 一括登録関連 =====
 let bulkRowCount = 0;
@@ -1017,7 +1187,7 @@ function addBulkRow(data = {}) {
     <td>
       <select class="bulk-assignee">
         <option value="">未設定</option>
-        ${assignees.map(a => `<option value="${escapeHtml(a)}" ${data.assignee === a ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+        ${assignees.map(a => `<option value="${escapeHtml(a)}" ${(data.assignees || []).includes(a) ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
       </select>
     </td>
     <td><input type="date" class="bulk-start" value="${data.startDate || ''}"></td>
@@ -1047,10 +1217,11 @@ function saveBulkTickets() {
   rows.forEach(tr => {
     const title = tr.querySelector('.bulk-title')?.value.trim();
     if (!title) return;
+    const assignee = tr.querySelector('.bulk-assignee')?.value || '';
     const data = {
       title,
       priority: tr.querySelector('.bulk-priority')?.value || 'medium',
-      assignee: tr.querySelector('.bulk-assignee')?.value || '',
+      assignees: assignee ? [assignee] : [],
       startDate: tr.querySelector('.bulk-start')?.value || '',
       dueDate: tr.querySelector('.bulk-due')?.value || '',
       parentId: tr.querySelector('.bulk-parent')?.value ? parseInt(tr.querySelector('.bulk-parent').value) : null,
@@ -1072,7 +1243,6 @@ function saveBulkTickets() {
   }
 }
 
-// 貼り付け対応
 document.addEventListener('paste', function(e) {
   const modal = document.getElementById('bulkModal');
   if (!modal || modal.style.display !== 'block') return;
@@ -1086,7 +1256,6 @@ document.addEventListener('paste', function(e) {
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   if (lines.length === 0) return;
 
-  // 現在の行をクリアして貼り付け内容で埋める
   document.getElementById('bulkTableBody').innerHTML = '';
   bulkRowCount = 0;
 
@@ -1095,7 +1264,7 @@ document.addEventListener('paste', function(e) {
     const data = {
       title: cols[0] || '',
       priority: (cols[1] || '').toLowerCase().includes('高') ? 'high' : (cols[1] || '').toLowerCase().includes('低') ? 'low' : 'medium',
-      assignee: cols[2] || '',
+      assignees: cols[2] ? [cols[2]] : [],
       startDate: cols[3] || '',
       dueDate: cols[4] || ''
     };
@@ -1103,7 +1272,24 @@ document.addEventListener('paste', function(e) {
   });
 });
 
-// モーダル外クリックで閉じる
-document.getElementById('bulkModal')?.addEventListener('click', function(e) {
-  if (e.target === this) closeBulkModal();
-});
+// 初期化
+document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
+updateProjectSelect();
+applyThemeColor();
+renderCurrent();
+
+const projectModal = document.getElementById('projectModal');
+if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
+const diffModal = document.getElementById('diffModal');
+if (diffModal) diffModal.onclick = function(e) { if (e.target === this) closeDiffModal(); };
+const bulkModal = document.getElementById('bulkModal');
+if (bulkModal) bulkModal.onclick = function(e) { if (e.target === this) closeBulkModal(); };
+const taskModal = document.getElementById('taskModal');
+if (taskModal) taskModal.onclick = function(e) { if (e.target === this) closeTaskModal(); };
+
+function checkWidth() {
+  const isNarrow = window.innerWidth <= window.screen.width * 0.6;
+  document.body.classList.toggle('narrow', isNarrow);
+}
+window.addEventListener('resize', checkWidth);
+checkWidth();
