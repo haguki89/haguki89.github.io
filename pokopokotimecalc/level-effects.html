@@ -41,7 +41,7 @@
   </div>
 
   <div class="section">
-    <h2>種レベル</h2>
+    <h2>種・ほだ木レベル</h2>
     <table>
       <thead>
         <tr>
@@ -52,6 +52,21 @@
         </tr>
       </thead>
       <tbody id="seedLevelTable"></tbody>
+    </table>
+  </div>
+  
+  <div class="section">
+    <h2>種レベル(はっぱのかだん)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>種Lv</th>
+          <th>成長時間</th>
+          <th>売値</th>
+          <th>収穫数ボーナス</th>
+        </tr>
+      </thead>
+      <tbody id="seedLevelLeafTable"></tbody>
     </table>
   </div>
 
@@ -85,6 +100,11 @@
           <td>竹串</td>
           <td>レベル２</td>
           <td>・少し早くできる<br>・同時に３つの焚き火で使える<br>・稀に稀に１本多く焼ける</td>
+        </tr>
+        <tr>
+          <td>ティーポット</td>
+          <td>レベル２</td>
+          <td>調査中</td>
         </tr>
         </tr>
       </tbody>
@@ -130,8 +150,23 @@ function renderSeedLevelTable() {
   });
 }
 
+function renderSeedLevelLeafTable() {
+  const tbody = document.getElementById("seedLevelLeafTable");
+  tbody.innerHTML = "";
+  SEED_LEVELS_LEAF.forEach(s => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${s.lv}</td>
+        <td>${s.time}</td>
+        <td>${s.price}</td>
+        <td>${s.yield}</td>
+      </tr>`;
+  });
+}
+
 renderWateringTable();
 renderSeedLevelTable();
+renderSeedLevelLeafTable();
 </script>
 </body>
 </html>

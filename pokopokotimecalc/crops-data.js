@@ -37,7 +37,6 @@ const CROPS = [
   { name: "大葉", unlockLv: null, baseTime: 120, basePrice: 50, minYield: 6, maxYield: 8, seedCost: 60, type: "はっぱのかだん", harvestExp: 10 },
   { name: "ミント", unlockLv: null, baseTime: 120, basePrice: 55, minYield: 6, maxYield: 8, seedCost: 75, type: "はっぱのかだん", harvestExp: 10 }
 
-
 ];
 
 const WATERING = [
@@ -51,7 +50,7 @@ const WATERING = [
   { duration: 25, extra: 4/3, effect: "3秒に4秒減", speed: "2.33倍" },
   { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" },
   { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" },
-  { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" },
+  { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" }
 ];
 
 const SEED_EFFECTS = [
@@ -64,11 +63,25 @@ const SEED_EFFECTS = [
   { timeMult: 0.5, priceMult: 2.0, yieldBonus: 2,    timeText: "-50%",    priceText: "+100%",   yieldText: "必ず+2" },
   { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "-60%",    priceText: "+150%",   yieldText: "必ず+4" },
   { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "調査中",    priceText: "調査中",   yieldText: "調査中" },
-  { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "調査中",    priceText: "調査中",   yieldText: "調査中" },
+  { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "調査中",    priceText: "調査中",   yieldText: "調査中" }
+];
+
+const SEED_EFFECTS_LEAF = [
+  { timeMult: 1.0, priceMult: 1.0, yieldBonus: 0,    timeText: "効果なし", priceText: "効果なし", yieldText: "なし" },
+  { timeMult: 0.9, priceMult: 1.0, yieldBonus: 0,    timeText: "-10%",    priceText: "効果なし", yieldText: "なし" },
+  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0,    timeText: "-10%", priceText: "+20%",    yieldText: "なし" }
 ];
 
 // crops.html 表示用
 const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({
+  lv: i + 1,
+  time: e.timeText,
+  price: e.priceText,
+  yield: e.yieldText
+}));
+
+// crops.html 表示用
+const SEED_LEVELS_LEAF = SEED_EFFECTS_LEAF.map((e, i) => ({
   lv: i + 1,
   time: e.timeText,
   price: e.priceText,
