@@ -6,11 +6,19 @@ const MATERIALS = [
   { name: "肉", cost: 60 },
   { name: "砂糖", cost: 30 },
   { name: "生クリーム", cost: 50 },
-  { name: "炭酸水", cost: 40 }
+  { name: "炭酸水", cost: 40 },
+  { name: "お酢", cost: 150 },
+  { name: "チーズ", cost: 50 },
+  { name: "しょうゆ", cost: 150 },
+  { name: "のり", cost: 50 },
+  { name: "みそ", cost: 150 },
+  { name: "豆腐", cost: 40 },
+  { name: "だし", cost: 300 },
+  { name: "みりん", cost: 300 }
+
 ];
 
 const COOKING = [
-  // なべ
   { method: "なべ", name: "にんじんスープ", unlockLv: 1, price: 15, cookExp: 3, mealExp: 3, time: 2, ingredients: "にんじん×4", cost: 8 },
   { method: "なべ", name: "トマトスープ", unlockLv: 1, price: 48, cookExp: 5, mealExp: 5, time: 3, ingredients: "トマト×4", cost: 16 },
   { method: "なべ", name: "野菜スープ", unlockLv: 1, price: 25, cookExp: 8, mealExp: 8, time: 5, ingredients: "にんじん×2、トマト×2、とうもろこし×1", cost: 26 },
@@ -20,37 +28,61 @@ const COOKING = [
   { method: "なべ", name: "クリームシチュー", unlockLv: 3, price: 150, cookExp: 15, mealExp: 15, time: 8, ingredients: "にんじん×2、とうもろこし×1、牛乳×1、バター×1", cost: 88 },
   { method: "なべ", name: "ポトフ", unlockLv: 3, price: 170, cookExp: 18, mealExp: 18, time: 10, ingredients: "にんじん×2、とうもろこし×1、肉×1、塩×1", cost: 98 },
   { method: "なべ", name: "かぼちゃのポタージュ", unlockLv: 3, price: 380, cookExp: 30, mealExp: 30, time: 15, ingredients: "かぼちゃ×1、牛乳×1、バター×1", cost: 220 },
+  { method: "なべ", name: "みそ汁", unlockLv: 3, price: 380, cookExp: 30, mealExp: 30, time: 15, ingredients: "かぼちゃ×1、牛乳×1、バター×1", cost: 220 },
   { method: "なべ", name: "キャベツのスープ", unlockLv: 4, price: 110, cookExp: 12, mealExp: 12, time: 8, ingredients: "キャベツ×1、にんじん×2、塩×1", cost: 64 },
   { method: "なべ", name: "すいとん", unlockLv: 4, price: 115, cookExp: 14, mealExp: 14, time: 10, ingredients: "小麦×4、キャベツ×1、にんじん×1", cost: 66 },
   { method: "なべ", name: "りんごのコンポート", unlockLv: 8, price: 200, cookExp: 15, mealExp: 15, time: 10, ingredients: "りんご×3", cost: 120 },
   { method: "なべ", name: "もものコンポート", unlockLv: 10, price: 300, cookExp: 20, mealExp: 20, time: 12, ingredients: "もも×2", cost: 180 },
   { method: "なべ", name: "肉じゃが", unlockLv: 35, price: 260, cookExp: 26, mealExp: 26, time: 10, ingredients: "じゃがいも×2、にんじん×1、肉×1", cost: 152 },
-
-  // 焼き網
+  { method: "なべ", name: "とん汁", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "ブロッコリーのポタージュ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "ぶり大根", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "大根のべっこう煮", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "クエ鍋", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "クエ雑炊", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "タコのマリネ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "なべ", name: "カニ鍋", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "焼き網", name: "焼きとうもろこし", unlockLv: 3, price: 115, cookExp: 10, mealExp: 10, time: 4, ingredients: "とうもろこし×2、バター×1", cost: 68 },
   { method: "焼き網", name: "焼き野菜", unlockLv: 4, price: 120, cookExp: 12, mealExp: 12, time: 5, ingredients: "にんじん×2、トマト×2、キャベツ×1、塩×1", cost: 72 },
   { method: "焼き網", name: "串焼き", unlockLv: 3, price: 150, cookExp: 15, mealExp: 15, time: 6, ingredients: "トマト×2、肉×1、塩×1", cost: 88 },
+  { method: "焼き網", name: "ねぎま", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "焼き網", name: "焼きいも", unlockLv: 35, price: 440, cookExp: 44, mealExp: 44, time: 10, ingredients: "さつまいも×2", cost: 260 },
-
-  // フライパン
+  { method: "焼き網", name: "しいたけのバター焼き", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "焼き網", name: "焼きアスパラガス", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "焼き網", name: "にんにくのホイル焼き", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "焼き網", name: "かつおのたたき", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "フライパン", name: "目玉焼き", unlockLv: 3, price: 75, cookExp: 6, mealExp: 6, time: 2, ingredients: "卵×1、塩×1", cost: 45 },
   { method: "フライパン", name: "野菜いため", unlockLv: 4, price: 210, cookExp: 18, mealExp: 18, time: 6, ingredients: "キャベツ×1、にんじん×2、肉×1、塩×1", cost: 124 },
   { method: "フライパン", name: "ホットケーキ", unlockLv: 3, price: 200, cookExp: 17, mealExp: 17, time: 8, ingredients: "小麦×4、卵×1、牛乳×1、バター×1", cost: 119 },
   { method: "フライパン", name: "ハンバーグ", unlockLv: 3, price: 200, cookExp: 25, mealExp: 25, time: 8, ingredients: "小麦×2、肉×1、卵×1、塩×1", cost: 117 },
   { method: "フライパン", name: "目玉焼きつきハンバーグ", unlockLv: 3, price: 240, cookExp: 60, mealExp: 60, time: 10, ingredients: "小麦×2、肉×1、卵×2、塩×1", cost: 142 },
-
-  // 石窯
+  { method: "フライパン", name: "ハンバーガー", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "鶏とアスパラのレモンバター炒め", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "豚バラとアスパラの卵とじ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "アスパラとマグロの炒め", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "トマトのパスタ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "バジルのパスタ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "バジルのチキンソテー", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "エビとブロッコリーの炒め物", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "焼きぎょうざ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "エビのアヒージョ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "ガリバタ大根ステーキ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライパン", name: "カニ玉", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "石窯", name: "パン", unlockLv: 3, price: 150, cookExp: 14, mealExp: 14, time: 12, ingredients: "小麦×5、塩×1、バター×1", cost: 90 },
   { method: "石窯", name: "かぼちゃパイ", unlockLv: 3, price: 400, cookExp: 32, mealExp: 32, time: 15, ingredients: "かぼちゃ×1、小麦×4、バター×1、卵×1", cost: 239 },
   { method: "石窯", name: "アップルパイ", unlockLv: 8, price: 310, cookExp: 26, mealExp: 26, time: 15, ingredients: "りんご×3、小麦×4、バター×1", cost: 184 },
+  { method: "石窯", name: "シーフードピザ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "石窯", name: "BLTサンド", unlockLv: 15, price: 240, cookExp: 24, mealExp: 24, time: 10, ingredients: "レタス×1、トマト×2、小麦×3、肉×1", cost: 141 },
-
-  // 蒸し器
+  { method: "石窯", name: "アスパラガスのチーズグラタン", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "石窯", name: "オリーブのピザ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "石窯", name: "マルゲリータ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "石窯", name: "ブロッコリーのキッシュ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "石窯", name: "カニのグラタン", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "蒸し器", name: "肉まん", unlockLv: 4, price: 210, cookExp: 18, mealExp: 18, time: 10, ingredients: "小麦×4、キャベツ×1、肉×1", cost: 124 },
   { method: "蒸し器", name: "蒸し野菜", unlockLv: 4, price: 350, cookExp: 28, mealExp: 28, time: 12, ingredients: "かぼちゃ×1、にんじん×2、キャベツ×1、とうもろこし×1", cost: 208 },
+  { method: "蒸し器", name: "しゅうまい", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "蒸し器", name: "エビのしゅうまい", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "蒸し器", name: "じゃがバター", unlockLv: 35, price: 220, cookExp: 22, mealExp: 22, time: 8, ingredients: "じゃがいも×2、バター×1", cost: 130 },
-
-  // ジューサー
   { method: "ジューサー", name: "いちごジュース", unlockLv: 25, price: 360, cookExp: 36, mealExp: 36, time: 4, ingredients: "いちご×3", cost: 210 },
   { method: "ジューサー", name: "みかんジュース", unlockLv: 30, price: 380, cookExp: 36, mealExp: 36, time: 4, ingredients: "みかん×3", cost: 210 },
   { method: "ジューサー", name: "りんごジュース", unlockLv: 8, price: 200, cookExp: 20, mealExp: 20, time: 3, ingredients: "りんご×3", cost: 120 },
@@ -59,6 +91,8 @@ const COOKING = [
   { method: "ジューサー", name: "ミックスジュース", unlockLv: 30, price: 460, cookExp: 46, mealExp: 46, time: 5, ingredients: "いちご×3、みかん×1、りんご×1、もも×1", cost: 410 },
   { method: "ジューサー", name: "すいかジュース", unlockLv: 6, price: 540, cookExp: 54, mealExp: 54, time: 4, ingredients: "すいか×1", cost: 320 },
   { method: "ジューサー", name: "いちごミルク", unlockLv: 25, price: 340, cookExp: 43, mealExp: 43, time: 4, ingredients: "いちご×2、牛乳×1、砂糖×1", cost: 200 },
+  { method: "ジューサー", name: "なしジュース", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "ジューサー", name: "キウイジュース", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "ジューサー", name: "メロンジュース", unlockLv: 50, price: 1360, cookExp: 170, mealExp: 170, time: 5, ingredients: "メロン×1", cost: 800 },
   { method: "ジューサー", name: "メロンソーダ", unlockLv: 50, price: 1480, cookExp: 200, mealExp: 200, time: 6, ingredients: "メロン×1、炭酸水×1、砂糖×1", cost: 870 },
   { method: "ジューサー", name: "クリームソーダ", unlockLv: 50, price: 1665, cookExp: 208, mealExp: 208, time: 6, ingredients: "メロン×1、さくらんぼ×1、炭酸水×1、砂糖×1、牛乳×1、生クリーム×1", cost: 980 },
@@ -67,8 +101,9 @@ const COOKING = [
   { method: "ジューサー", name: "レモンカッシュ", unlockLv: 60, price: 880, cookExp: 110, mealExp: 110, time: 5, ingredients: "レモン×1、炭酸水×1、砂糖×1", cost: 520 },
   { method: "ジューサー", name: "ぶどうジュース", unlockLv: 40, price: 610, cookExp: 61, mealExp: 61, time: 5, ingredients: "ぶどう×3", cost: 360 },
   { method: "ジューサー", name: "マスカットジュース", unlockLv: 65, price: 950, cookExp: 95, mealExp: 95, time: 5, ingredients: "マスカット×1", cost: 560 },
-
-  // オーブン
+  { method: "ジューサー", name: "ミントソーダ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "ジューサー", name: "フルーツポンチ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "ジューサー", name: "バナナジュース", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "オーブン", name: "いちごのケーキ", unlockLv: 25, price: 640, cookExp: 64, mealExp: 64, time: 20, ingredients: "いちご×3、小麦×3、卵×1、砂糖×1、生クリーム×1", cost: 333 },
   { method: "オーブン", name: "もものケーキ", unlockLv: 10, price: 600, cookExp: 30, mealExp: 30, time: 20, ingredients: "もも×2、小麦×3、卵×1、砂糖×1、生クリーム×1", cost: 303 },
   { method: "オーブン", name: "みかんケーキ", unlockLv: 30, price: 620, cookExp: 22, mealExp: 22, time: 20, ingredients: "みかん×3、小麦×3、卵×1、砂糖×1、生クリーム×1", cost: 333 },
@@ -78,11 +113,12 @@ const COOKING = [
   { method: "オーブン", name: "パイナップルのケーキ", unlockLv: 55, price: 1145, cookExp: 114, mealExp: 114, time: 20, ingredients: "パイナップル×1、さくらんぼ×3、小麦×3、卵×1、砂糖×1", cost: 563 },
   { method: "オーブン", name: "ぶどうのムース", unlockLv: 40, price: 905, cookExp: 90, mealExp: 90, time: 20, ingredients: "ぶどう×3、小麦×1、生クリーム×1、牛乳×1、砂糖×1", cost: 476 },
   { method: "オーブン", name: "マスカットのタルト", unlockLv: 65, price: 2390, cookExp: 239, mealExp: 239, time: 20, ingredients: "マスカット×2、小麦×2、バター×1、卵×1、牛乳×1、砂糖×1", cost: 1257 },
-
-  // すいはん
+  { method: "オーブン", name: "バナナのケーキ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "すいはん", name: "おにぎり", unlockLv: 20, price: 205, cookExp: 20, mealExp: 20, time: 8, ingredients: "お米×1、塩×1", cost: 120 },
   { method: "すいはん", name: "親子丼", unlockLv: 20, price: 315, cookExp: 31, mealExp: 31, time: 12, ingredients: "お米×1、卵×1、肉×1", cost: 185 },
   { method: "すいはん", name: "中華丼", unlockLv: 20, price: 345, cookExp: 34, mealExp: 34, time: 12, ingredients: "お米×1、キャベツ×1、にんじん×2、肉×1", cost: 204 },
+  { method: "すいはん", name: "たまごのにぎり", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "かっぱ巻き", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "すいはん", name: "カレーライス", unlockLv: 35, price: 430, cookExp: 43, mealExp: 43, time: 15, ingredients: "お米×1、じゃがいも×2、にんじん×2、肉×1", cost: 254 },
   { method: "すいはん", name: "サーモンのにぎり", unlockLv: 35, price: 340, cookExp: 43, mealExp: 43, time: 10, ingredients: "お米×1、塩×1、砂糖×1、サケ×1", cost: 200 },
   { method: "すいはん", name: "マグロのにぎり", unlockLv: 40, price: 8000, cookExp: 500, mealExp: 500, time: 12, ingredients: "お米×1、塩×1、砂糖×1、マグロ×1", cost: 6150 },
@@ -90,16 +126,28 @@ const COOKING = [
   { method: "すいはん", name: "ブリのにぎり", unlockLv: 40, price: 6050, cookExp: 378, mealExp: 378, time: 12, ingredients: "お米×1、塩×1、砂糖×1、ブリ×1", cost: 4650 },
   { method: "すいはん", name: "ヒラメのにぎり", unlockLv: 40, price: 5400, cookExp: 337, mealExp: 337, time: 12, ingredients: "お米×1、塩×1、砂糖×1、ヒラメ×1", cost: 4150 },
   { method: "すいはん", name: "天丼", unlockLv: 35, price: 1105, cookExp: 110, mealExp: 110, time: 15, ingredients: "お米×1、かぼちゃ×2、さつまいも×1、小麦×1、卵×1、エビ×1、塩×1", cost: 481 },
-
-  // 竹串
+  { method: "すいはん", name: "海鮮丼", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "しいたけの炒めご飯", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "鮭と大葉の混ぜごはん", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "カツオのにぎり", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "カツオのたたき丼", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "クエのにぎり", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "すいはん", name: "たこ飯", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
   { method: "竹串", name: "フナの塩焼き", unlockLv: 3, price: 16, cookExp: 6, mealExp: 6, time: 8, ingredients: "塩×1、フナ×3", cost: 29 },
   { method: "竹串", name: "ドジョウの塩焼き", unlockLv: 3, price: 20, cookExp: 9, mealExp: 9, time: 8, ingredients: "塩×1、ドジョウ×3", cost: 35 },
   { method: "竹串", name: "コイの塩焼き", unlockLv: 3, price: 32, cookExp: 12, mealExp: 12, time: 8, ingredients: "塩×1、コイ×3", cost: 56 },
   { method: "竹串", name: "ナマズの塩焼き", unlockLv: 3, price: 45, cookExp: 18, mealExp: 18, time: 8, ingredients: "塩×1、ナマズ×3", cost: 80 },
   { method: "竹串", name: "ニジマスの塩焼き", unlockLv: 3, price: 59, cookExp: 21, mealExp: 21, time: 8, ingredients: "塩×1、ニジマス×3", cost: 104 },
-
-  // フライヤー
   { method: "フライヤー", name: "ドーナツ", unlockLv: 3, price: 185, cookExp: 16, mealExp: 16, time: 8, ingredients: "小麦×2、卵×1、牛乳×1", cost: 67 },
   { method: "フライヤー", name: "フライドポテト", unlockLv: 35, price: 165, cookExp: 18, mealExp: 18, time: 6, ingredients: "じゃがいも×2、塩×1", cost: 110 },
-  { method: "フライヤー", name: "天ぷら", unlockLv: 3, price: 410, cookExp: 54, mealExp: 54, time: 10, ingredients: "かぼちゃ×1、小麦×1、卵×1、エビ×2", cost: 241 }
+  { method: "フライヤー", name: "天ぷら", unlockLv: 3, price: 410, cookExp: 54, mealExp: 54, time: 10, ingredients: "かぼちゃ×1、小麦×1、卵×1、エビ×2", cost: 241 },
+  { method: "フライヤー", name: "オニオンリング", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "アスパラの肉巻きフライ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "大葉の天ぷら", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "鶏の唐揚げ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "カツオの竜田揚げ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "クエの唐揚げ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "たこの唐揚げ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "フライヤー", name: "カニクリームコロッケ", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 },
+  { method: "ティーポット", name: "ミントティー", unlockLv: null, price: 0, cookExp: 0, mealExp: 0, time: 0, ingredients: "調査中", cost: 0 }
 ];
