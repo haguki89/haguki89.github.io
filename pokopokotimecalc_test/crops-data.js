@@ -1,0 +1,55 @@
+const CROPS = [
+  { name: "にんじん", unlockLv: 1, baseTime: 3, basePrice: 2, minYield: 1, maxYield: 2, seedCost: 0, type: "畑", harvestExp: 1 },
+  { name: "トマト", unlockLv: 1, baseTime: 15, basePrice: 4, minYield: 3, maxYield: 5, seedCost: 7, type: "畑", harvestExp: 3 },
+  { name: "とうもろこし", unlockLv: 1, baseTime: 45, basePrice: 14, minYield: 3, maxYield: 4, seedCost: 16, type: "畑", harvestExp: 8 },
+  { name: "かぼちゃ", unlockLv: 1, baseTime: 120, basePrice: 150, minYield: 1, maxYield: 1, seedCost: 30, type: "畑", harvestExp: 20 },
+  { name: "小麦", unlockLv: 2, baseTime: 30, basePrice: 6, minYield: 4, maxYield: 6, seedCost: 8, type: "畑", harvestExp: 5 },
+  { name: "キャベツ", unlockLv: 4, baseTime: 60, basePrice: 40, minYield: 2, maxYield: 2, seedCost: 20, type: "畑", harvestExp: 12 },
+  { name: "すいか", unlockLv: 6, baseTime: 240, basePrice: 320, minYield: 1, maxYield: 1, seedCost: 72, type: "畑", harvestExp: 40 },
+  { name: "レタス", unlockLv: 15, baseTime: 90, basePrice: 55, minYield: 2, maxYield: 3, seedCost: 25, type: "畑", harvestExp: 15 },
+  { name: "イネ(お米)", unlockLv: 20, baseTime: 70, basePrice: 100, minYield: 1, maxYield: 2, seedCost: 66, type: "畑", harvestExp: 13 },
+  { name: "いちご", unlockLv: 25, baseTime: 180, basePrice: 70, minYield: 4, maxYield: 5, seedCost: 60, type: "畑", harvestExp: 30 },
+  { name: "じゃがいも", unlockLv: 35, baseTime: 120, basePrice: 45, minYield: 4, maxYield: 6, seedCost: 33, type: "畑", harvestExp: 22 },
+  { name: "さつまいも", unlockLv: 35, baseTime: 240, basePrice: 130, minYield: 3, maxYield: 4, seedCost: 72, type: "畑", harvestExp: 45 },
+  { name: "メロン", unlockLv: 50, baseTime: 300, basePrice: 800, minYield: 1, maxYield: 1, seedCost: 100, type: "畑", harvestExp: 60 },
+  { name: "りんご", unlockLv: 8, baseTime: 360, basePrice: 40, minYield: 3, maxYield: 4, seedCost: 0, type: "果樹園", harvestExp: 10 },
+  { name: "もも", unlockLv: 10, baseTime: 240, basePrice: 90, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 18 },
+  { name: "さくらんぼ", unlockLv: 20, baseTime: 270, basePrice: 30, minYield: 8, maxYield: 10, seedCost: 0, type: "果樹園", harvestExp: 20 },
+  { name: "みかん", unlockLv: 30, baseTime: 300, basePrice: 70, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 25 },
+  { name: "ぶどう", unlockLv: 40, baseTime: 300, basePrice: 120, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 30 },
+  { name: "スターフルーツ", unlockLv: 50, baseTime: 300, basePrice: 150, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 35 },
+  { name: "パイナップル", unlockLv: 55, baseTime: 360, basePrice: 400, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 50 },
+  { name: "レモン", unlockLv: 60, baseTime: 330, basePrice: 450, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 55 },
+  { name: "マスカット", unlockLv: 65, baseTime: 360, basePrice: 560, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 65 }
+];
+
+const WATERING = [
+  null,
+  { duration: 15, extra: 1/4, effect: "4秒に1秒減", speed: "1.25倍" },
+  { duration: 15, extra: 1/3, effect: "3秒に1秒減", speed: "約1.33倍" },
+  { duration: 15, extra: 1/2, effect: "2秒に1秒減", speed: "1.50倍" },
+  { duration: 15, extra: 2/3, effect: "3秒に2秒減", speed: "約1.67倍" },
+  { duration: 15, extra: 1,   effect: "2秒に2秒減", speed: "2.00倍" },
+  { duration: 20, extra: 1,   effect: "2秒に2秒減", speed: "2.00倍" },
+  { duration: 25, extra: 4/3, effect: "3秒に4秒減", speed: "2.33倍" },
+  { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" }
+];
+
+const SEED_EFFECTS = [
+  { timeMult: 1.0, priceMult: 1.0, yieldBonus: 0,    timeText: "効果なし", priceText: "効果なし", yieldText: "なし" },
+  { timeMult: 0.9, priceMult: 1.0, yieldBonus: 0,    timeText: "-10%",    priceText: "効果なし", yieldText: "なし" },
+  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0,    timeText: "-10%", priceText: "+20%",    yieldText: "なし" },
+  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0.25, timeText: "-10%", priceText: "+20%", yieldText: "25%の確率で+1（期待値+0.25）" },
+  { timeMult: 0.8, priceMult: 1.4, yieldBonus: 0.25, timeText: "-20%",    priceText: "+40%",    yieldText: "25%の確率で+1（期待値+0.25）" },
+  { timeMult: 0.7, priceMult: 1.6, yieldBonus: 0.25, timeText: "-30%",    priceText: "+60%",    yieldText: "25%の確率で+1（期待値+0.25）" },
+  { timeMult: 0.5, priceMult: 2.0, yieldBonus: 2,    timeText: "-50%",    priceText: "+100%",   yieldText: "必ず+2" },
+  { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "-60%",    priceText: "+150%",   yieldText: "必ず+4" }
+];
+
+// crops.html 表示用
+const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({
+  lv: i + 1,
+  time: e.timeText,
+  price: e.priceText,
+  yield: e.yieldText
+}));
