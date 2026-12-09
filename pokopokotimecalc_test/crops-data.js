@@ -6,21 +6,34 @@ const CROPS = [
   { name: "小麦", unlockLv: 2, baseTime: 30, basePrice: 6, minYield: 4, maxYield: 6, seedCost: 8, type: "畑", harvestExp: 5 },
   { name: "キャベツ", unlockLv: 4, baseTime: 60, basePrice: 40, minYield: 2, maxYield: 2, seedCost: 20, type: "畑", harvestExp: 12 },
   { name: "すいか", unlockLv: 6, baseTime: 240, basePrice: 320, minYield: 1, maxYield: 1, seedCost: 72, type: "畑", harvestExp: 40 },
+  { name: "きゅうり", unlockLv: null, baseTime: 75, basePrice: 22, minYield: 4, maxYield: 6, seedCost: 20, type: "畑", harvestExp: null },
   { name: "レタス", unlockLv: 15, baseTime: 90, basePrice: 55, minYield: 2, maxYield: 3, seedCost: 25, type: "畑", harvestExp: 15 },
   { name: "イネ(お米)", unlockLv: 20, baseTime: 70, basePrice: 100, minYield: 1, maxYield: 2, seedCost: 66, type: "畑", harvestExp: 13 },
   { name: "いちご", unlockLv: 25, baseTime: 180, basePrice: 70, minYield: 4, maxYield: 5, seedCost: 60, type: "畑", harvestExp: 30 },
+  { name: "たまねぎ", unlockLv: null, baseTime: 80, basePrice: 55, minYield: 2, maxYield: 3, seedCost: 25, type: "畑", harvestExp: null },
+  { name: "ねぎ", unlockLv: null, baseTime: 180, basePrice: 80, minYield: 3, maxYield: 5, seedCost: 40, type: "畑", harvestExp: null },
   { name: "じゃがいも", unlockLv: 35, baseTime: 120, basePrice: 45, minYield: 4, maxYield: 6, seedCost: 33, type: "畑", harvestExp: 22 },
   { name: "さつまいも", unlockLv: 35, baseTime: 240, basePrice: 130, minYield: 3, maxYield: 4, seedCost: 72, type: "畑", harvestExp: 45 },
   { name: "メロン", unlockLv: 50, baseTime: 300, basePrice: 800, minYield: 1, maxYield: 1, seedCost: 100, type: "畑", harvestExp: 60 },
+  { name: "アスパラガス", unlockLv: null, baseTime: 960, basePrice: 2200, minYield: 1, maxYield: 1, seedCost: 275, type: "畑", harvestExp: null },
+  { name: "ブロッコリー", unlockLv: null, baseTime: 240, basePrice: 360, minYield: 1, maxYield: 1, seedCost: 100, type: "畑", harvestExp: null },
+  { name: "だいこん", unlockLv: null, baseTime: 390, basePrice: 1000, minYield: 2, maxYield: 2, seedCost: 125, type: "畑", harvestExp: null },
+  { name: "にんにく", unlockLv: null, baseTime: 720, basePrice: 2100, minYield: 1, maxYield: 1, seedCost: 250, type: "畑", harvestExp: null },
   { name: "りんご", unlockLv: 8, baseTime: 360, basePrice: 40, minYield: 3, maxYield: 4, seedCost: 0, type: "果樹園", harvestExp: 10 },
   { name: "もも", unlockLv: 10, baseTime: 240, basePrice: 90, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 18 },
+  { name: "なし", unlockLv: null, baseTime: 600, basePrice: 95, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: null },
   { name: "さくらんぼ", unlockLv: 20, baseTime: 270, basePrice: 30, minYield: 8, maxYield: 10, seedCost: 0, type: "果樹園", harvestExp: 20 },
   { name: "みかん", unlockLv: 30, baseTime: 300, basePrice: 70, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 25 },
+  { name: "オリーブ", unlockLv: null, baseTime: 720, basePrice: 40, minYield: 10, maxYield: 12, seedCost: 0, type: "果樹園", harvestExp: null },
   { name: "ぶどう", unlockLv: 40, baseTime: 300, basePrice: 120, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 30 },
   { name: "スターフルーツ", unlockLv: 50, baseTime: 300, basePrice: 150, minYield: 4, maxYield: 5, seedCost: 0, type: "果樹園", harvestExp: 35 },
   { name: "パイナップル", unlockLv: 55, baseTime: 360, basePrice: 400, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 50 },
   { name: "レモン", unlockLv: 60, baseTime: 330, basePrice: 450, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 55 },
-  { name: "マスカット", unlockLv: 65, baseTime: 360, basePrice: 560, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 65 }
+  { name: "マスカット", unlockLv: 65, baseTime: 360, basePrice: 560, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: 65 },
+  { name: "マンゴー", unlockLv: null, baseTime: 960, basePrice: 640, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: null },
+  { name: "バナナ", unlockLv: null, baseTime: 1200, basePrice: 2580, minYield: 2, maxYield: 3, seedCost: 0, type: "果樹園", harvestExp: null }
+
+
 ];
 
 const WATERING = [
