@@ -1,4 +1,14 @@
+function getRolePermissions() {
+  return {
+    canUpdate: ['updater', 'editor', 'creator'].includes(currentUserRole),
+    canEdit: ['editor', 'creator'].includes(currentUserRole),
+    canDelete: ['editor', 'creator'].includes(currentUserRole),
+    canCreate: currentUserRole === 'creator'
+  };
+}
+
 function openNewTaskModal() {
+  if (!getRolePermissions().canCreate) return alert('タスクの追加権限がありません');
   editingTicketId = null;
   isFullEditMode = true;
   renderTaskModal();
@@ -18,6 +28,7 @@ function closeTaskModal() {
 }
 
 function switchToFullEdit() {
+  if (!getRolePermissions().canEdit) return;
   isFullEditMode = true;
   renderTaskModal();
 }
@@ -66,7 +77,12 @@ async function renderTaskModal() {
   }
   const targetProjectId = isNew ? (t.projectId || currentProjectId) : t.projectId;
   const members = await getProjectMembers(targetProjectId);
-  const possibleParents = tickets.filter(x => x.projectId == targetProjectId && x.id !== editingTicketId && !x.parentId);
+  const possibleParents = tickets.filter(x => 
+    x.projectId == targetProjectId && 
+    x.id !== editingTicketId && 
+    !x.parentId
+  );
+  const perm = getRolePermissions();
 
   document.getElementById('taskModalTitle').textContent = isNew ? '新規タスク' : (isFullEditMode ? 'タスク編集' : 'タスク照会');
 
@@ -136,21 +152,31 @@ async function renderTaskModal() {
 
   document.getElementById('taskModalBody').innerHTML = bodyHtml;
 
-  document.getElementById('taskModalActions').innerHTML = isNew || isFullEditMode
-    ? `<button type="button" class="secondary" onclick="closeTaskModal()">キャンセル</button>
-       ${!isNew ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
-       <button type="button" onclick="saveTicketFromModal()">保存</button>`
-    : `<button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>
-       <button type="button" class="danger" onclick="deleteCurrent()">削除</button>
-       <button type="button" onclick="createFromReference()">参照作成</button>
-       <button type="button" onclick="switchToFullEdit()">編集</button>
-       <button type="button" onclick="savePartialFromModal()">更新</button>`;
+  let actions = '';
+  if (isNew) {
+    actions = perm.canCreate
+      ? `<button type="button" class="secondary" onclick="closeTaskModal()">キャンセル</button><button type="button" onclick="saveTicketFromModal()">保存</button>`
+      : `<button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>`;
+  } else if (isFullEditMode) {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">キャンセル</button>
+      ${perm.canDelete ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
+      ${perm.canEdit ? `<button type="button" onclick="saveTicketFromModal()">保存</button>` : ''}
+    `;
+  } else {
+    actions = `
+      <button type="button" class="secondary" onclick="closeTaskModal()">閉じる</button>
+      ${perm.canDelete ? `<button type="button" class="danger" onclick="deleteCurrent()">削除</button>` : ''}
+      ${perm.canEdit ? `<button type="button" onclick="switchToFullEdit()">編集</button>` : ''}
+      ${perm.canUpdate ? `<button type="button" onclick="savePartialFromModal()">更新</button>` : ''}
+    `;
+  }
+  document.getElementById('taskModalActions').innerHTML = actions;
 }
 
 function addAssigneeRow() {
   const container = document.getElementById('assigneeContainer');
   if (!container) return;
-  // 現在のプロジェクトのメンバーを取得して追加（簡易対応）
   getProjectMembers(currentProjectId).then(members => {
     const div = document.createElement('div');
     div.className = 'assignee-row';
@@ -257,7 +283,7 @@ async function savePartialFromModal() {
 }
 
 async function deleteCurrent() {
-  if (!confirm('本当に削除しますか？')) return;
+  if (!confirm('本当に削除しますか？\n（子タスクがある場合、親設定は解除されます）')) return;
   await sb.from('tickets').update({ parent_id: null }).eq('parent_id', editingTicketId);
   const { error } = await sb.from('tickets').delete().eq('id', editingTicketId);
   if (error) return alert(error.message);
@@ -265,6 +291,6 @@ async function deleteCurrent() {
   loadData();
 }
 
-document.getElementById('taskModal').onclick = e => {
+document.getElementById('taskModal').onclick = function(e) {
   if (e.target.id === 'taskModal') closeTaskModal();
 };
