@@ -1,56 +1,128 @@
+const SUPABASE_URL = 'https://cccepvsclspfimnbvicg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_kWahb2hKN0TrwP86l6xtNA_1UWa4DLY';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 const STATUS_LABELS = { todo: '未着手', inprogress: '進行中', done: '完了', hold: '保留' };
 const PRIORITY_LABELS = { low: '低', medium: '中', high: '高' };
 const STATUS_CLASS = { todo: 'badge-todo', inprogress: 'badge-inprogress', done: 'badge-done', hold: 'badge-hold' };
 const PRIORITY_ORDER = { high: 3, medium: 2, low: 1 };
 
-let projects = JSON.parse(localStorage.getItem('projects') || '[]');
-let tickets = JSON.parse(localStorage.getItem('tickets') || '[]');
-let nextProjectId = parseInt(localStorage.getItem('nextProjectId') || '1');
-let nextId = parseInt(localStorage.getItem('nextId') || '1');
-let currentProjectId = parseInt(localStorage.getItem('currentProjectId') || '0');
-let settingsProjectId = currentProjectId;
+let projects = [];
+let tickets = [];
+let currentProjectId = 0;
+let settingsProjectId = 0;
 let currentView = 'list';
 let editingTicketId = null;
 let sortKey = null;
 let sortAsc = true;
-let sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+let sidebarCollapsed = false;
 let pendingDiffs = [];
 let isFullEditMode = false;
 
-// 旧データの担当者を配列に移行
-tickets.forEach(t => {
-  if (t.assignee && !t.assignees) {
-    t.assignees = t.assignee ? [t.assignee] : [];
-  }
-  if (!t.assignees) t.assignees = [];
-});
+// データ読み込み
+async function loadData() {
+  try {
+    const { data: projData, error: projErr } = await sb
+      .from('projects')
+      .select('*')
+      .order('id');
+    if (projErr) throw projErr;
 
-if (projects.length === 0) {
-  projects.push({ id: nextProjectId++, name: 'サンプルイベント', assignees: ['しなの', 'ルルネ', 'まめひなた'], themeColor: '#1b5e20', memo: '' });
-  currentProjectId = 1;
-  settingsProjectId = 1;
-  const today = new Date();
-  const fmt = d => d.toISOString().slice(0,10);
-  const samples = [
-    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()-3*86400000)), dueDate: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
-    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()+1*86400000)), dueDate: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
-    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignees: ['まめひなた'], startDate: fmt(new Date(today.getTime()-1*86400000)), dueDate: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
-    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignees: ['しなの'], startDate: fmt(new Date(today.getTime()+2*86400000)), dueDate: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
-    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignees: ['ルルネ'], startDate: fmt(new Date(today.getTime()-7*86400000)), dueDate: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
-  ];
-  samples.forEach(s => {
-    tickets.push({ id: nextId++, projectId: 1, description: '', parentId: null, ...s, createdAt: new Date().toISOString() });
-  });
-  saveData();
+    projects = (projData || []).map(p => ({
+      id: p.id,
+      name: p.name,
+      assignees: p.assignees || [],
+      themeColor: p.theme_color || '#1b5e20',
+      memo: p.memo || '',
+      createdAt: p.created_at
+    }));
+
+    const { data: ticketData, error: ticketErr } = await sb
+      .from('tickets')
+      .select('*')
+      .order('id');
+    if (ticketErr) throw ticketErr;
+
+    tickets = (ticketData || []).map(t => ({
+      id: t.id,
+      projectId: t.project_id,
+      title: t.title,
+      description: t.description || '',
+      assignees: t.assignees || [],
+      status: t.status || 'todo',
+      priority: t.priority || 'medium',
+      startDate: t.start_date || '',
+      dueDate: t.due_date || '',
+      progress: t.progress || 0,
+      parentId: t.parent_id,
+      createdAt: t.created_at
+    }));
+
+    if (projects.length === 0) {
+      await createSampleData();
+      return loadData();
+    }
+
+    if (!projects.some(p => p.id == currentProjectId)) {
+      currentProjectId = projects[0].id;
+      settingsProjectId = currentProjectId;
+    }
+
+    updateProjectSelect();
+    applyThemeColor();
+    renderCurrent();
+  } catch (err) {
+    console.error(err);
+    alert('データの読み込みに失敗しました: ' + err.message);
+  }
 }
 
-function saveData() {
-  localStorage.setItem('projects', JSON.stringify(projects));
-  localStorage.setItem('tickets', JSON.stringify(tickets));
-  localStorage.setItem('nextProjectId', nextProjectId);
-  localStorage.setItem('nextId', nextId);
-  localStorage.setItem('currentProjectId', currentProjectId);
-  localStorage.setItem('sidebarCollapsed', sidebarCollapsed);
+async function createSampleData() {
+  const { data: proj, error } = await sb
+    .from('projects')
+    .insert([{
+      name: 'サンプルイベント',
+      assignees: ['しなの', 'ルルネ', 'まめひなた'],
+      theme_color: '#1b5e20',
+      memo: ''
+    }])
+    .select()
+    .single();
+  if (error) throw error;
+
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0, 10);
+  const samples = [
+    { title: 'ワールドアセットの選定', status: 'inprogress', priority: 'high', assignees: ['しなの'], start_date: fmt(new Date(today.getTime()-3*86400000)), due_date: fmt(new Date(today.getTime()+4*86400000)), progress: 40 },
+    { title: 'RP指導 まお', status: 'todo', priority: 'medium', assignees: ['ルルネ'], start_date: fmt(new Date(today.getTime()+1*86400000)), due_date: fmt(new Date(today.getTime()+7*86400000)), progress: 0 },
+    { title: 'どんぐり集め', status: 'inprogress', priority: 'high', assignees: ['まめひなた'], start_date: fmt(new Date(today.getTime()-1*86400000)), due_date: fmt(new Date(today.getTime()+10*86400000)), progress: 60 },
+    { title: 'キャスト面接', status: 'todo', priority: 'medium', assignees: ['しなの'], start_date: fmt(new Date(today.getTime()+2*86400000)), due_date: fmt(new Date(today.getTime()+8*86400000)), progress: 0 },
+    { title: 'RP指導 泣夜', status: 'done', priority: 'low', assignees: ['ルルネ'], start_date: fmt(new Date(today.getTime()-7*86400000)), due_date: fmt(new Date(today.getTime()-2*86400000)), progress: 100 }
+  ];
+
+  const ticketInserts = samples.map(s => ({
+    project_id: proj.id,
+    title: s.title,
+    description: '',
+    assignees: s.assignees,
+    status: s.status,
+    priority: s.priority,
+    start_date: s.start_date || null,
+    due_date: s.due_date || null,
+    progress: s.progress,
+    parent_id: null
+  }));
+
+  const { error: tErr } = await sb.from('tickets').insert(ticketInserts);
+  if (tErr) throw tErr;
+}
+
+function subscribeRealtime() {
+  sb
+    .channel('realtime-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => loadData())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => loadData())
+    .subscribe();
 }
 
 function applyThemeColor() {
@@ -119,7 +191,7 @@ function updateProjectSelect() {
 
 function changeProject() {
   currentProjectId = parseInt(document.getElementById('projectSelect').value);
-  saveData();
+  settingsProjectId = currentProjectId;
   applyThemeColor();
   renderCurrent();
 }
@@ -128,7 +200,6 @@ function toggleSidebar() {
   sidebarCollapsed = !sidebarCollapsed;
   const sidebar = document.getElementById('sidebar');
   if (sidebar) sidebar.classList.toggle('collapsed', sidebarCollapsed);
-  saveData();
 }
 
 function switchView(view) {
@@ -232,37 +303,32 @@ function renderHome() {
   if (homeView) homeView.innerHTML = html;
 }
 
-function changeThemeColor(id, color) {
-  const proj = projects.find(p => p.id === id);
-  if (proj) {
-    proj.themeColor = color;
-    saveData();
-    if (id == currentProjectId) applyThemeColor();
-    renderHome();
-  }
+async function changeThemeColor(id, color) {
+  const { error } = await sb
+    .from('projects')
+    .update({ theme_color: color, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) alert(error.message);
+  else loadData();
 }
 
 function selectProjectFromHome(id) {
   currentProjectId = id;
-  saveData();
+  settingsProjectId = id;
   updateProjectSelect();
   applyThemeColor();
   switchView('list');
 }
 
-function deleteProject(id) {
+async function deleteProject(id) {
   const proj = projects.find(p => p.id === id);
   if (!proj) return;
   const taskCount = tickets.filter(t => t.projectId === id).length;
   if (confirm(`イベント「${proj.name}」を削除しますか？\n紐づくタスク ${taskCount} 件もすべて削除されます。この操作は取り消せません。`)) {
-    projects = projects.filter(p => p.id !== id);
-    tickets = tickets.filter(t => t.projectId !== id);
-    if (currentProjectId === id) currentProjectId = projects[0]?.id || 0;
-    if (settingsProjectId === id) settingsProjectId = projects[0]?.id || 0;
-    saveData();
-    updateProjectSelect();
-    applyThemeColor();
-    renderHome();
+    const { error } = await sb.from('projects').delete().eq('id', id);
+    if (error) return alert(error.message);
+    if (currentProjectId === id) currentProjectId = projects.find(p => p.id !== id)?.id || 0;
+    loadData();
   }
 }
 
@@ -363,14 +429,17 @@ function renderBoard() {
 }
 
 function onDragStart(e, id) { e.dataTransfer.setData('text/plain', id); }
-function onDrop(e, newStatus) {
+async function onDrop(e, newStatus) {
   e.preventDefault();
   const id = parseInt(e.dataTransfer.getData('text/plain'));
   const ticket = tickets.find(t => t.id === id);
   if (ticket && ticket.status !== newStatus) {
-    ticket.status = newStatus;
-    saveData();
-    renderBoard();
+    const { error } = await sb
+      .from('tickets')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) alert(error.message);
+    else loadData();
   }
 }
 
@@ -512,19 +581,23 @@ function renderMemo() {
 
 function changeMemoProject() {
   currentProjectId = parseInt(document.getElementById('memoProjectSelect').value);
-  saveData();
+  settingsProjectId = currentProjectId;
   updateProjectSelect();
   applyThemeColor();
   renderMemo();
 }
 
+let memoSaveTimer = null;
 function saveMemo() {
-  const proj = projects.find(p => p.id == currentProjectId);
-  if (proj) {
-    const memoText = document.getElementById('memoText');
-    if (memoText) proj.memo = memoText.value;
-    saveData();
-  }
+  clearTimeout(memoSaveTimer);
+  memoSaveTimer = setTimeout(async () => {
+    const memoText = document.getElementById('memoText')?.value || '';
+    const { error } = await sb
+      .from('projects')
+      .update({ memo: memoText, updated_at: new Date().toISOString() })
+      .eq('id', currentProjectId);
+    if (error) console.error(error);
+  }, 800);
 }
 
 function openNewTaskModal() {
@@ -756,7 +829,7 @@ function updateAssigneeOnProjectChange() {
   });
 }
 
-function saveTicketFromModal() {
+async function saveTicketFromModal() {
   const targetProjectId = parseInt(document.getElementById('targetProject')?.value || currentProjectId);
   const parentIdVal = document.getElementById('parentId')?.value;
   const data = {
@@ -765,54 +838,53 @@ function saveTicketFromModal() {
     assignees: getSelectedAssignees(),
     status: document.getElementById('status')?.value || 'todo',
     priority: document.getElementById('priority')?.value || 'medium',
-    startDate: document.getElementById('startDate')?.value || '',
-    dueDate: document.getElementById('dueDate')?.value || '',
+    start_date: document.getElementById('startDate')?.value || null,
+    due_date: document.getElementById('dueDate')?.value || null,
     progress: parseInt(document.getElementById('progress')?.value) || 0,
-    projectId: targetProjectId,
-    parentId: parentIdVal ? parseInt(parentIdVal) : null
+    project_id: targetProjectId,
+    parent_id: parentIdVal ? parseInt(parentIdVal) : null,
+    updated_at: new Date().toISOString()
   };
   if (!data.title) {
     alert('タイトルは必須です');
     return;
   }
+
   if (editingTicketId) {
-    const idx = tickets.findIndex(t => t.id == editingTicketId);
-    if (idx !== -1) tickets[idx] = { ...tickets[idx], ...data };
+    const { error } = await sb.from('tickets').update(data).eq('id', editingTicketId);
+    if (error) return alert(error.message);
   } else {
-    tickets.push({ id: nextId++, ...data, createdAt: new Date().toISOString() });
+    const { error } = await sb.from('tickets').insert([data]);
+    if (error) return alert(error.message);
   }
-  saveData();
   closeTaskModal();
-  renderCurrent();
+  loadData();
 }
 
-function savePartialFromModal() {
+async function savePartialFromModal() {
   if (!editingTicketId) return;
-  const idx = tickets.findIndex(t => t.id == editingTicketId);
-  if (idx === -1) return;
-  tickets[idx] = {
-    ...tickets[idx],
+  const data = {
     assignees: getSelectedAssignees(),
     status: document.getElementById('status')?.value || 'todo',
     priority: document.getElementById('priority')?.value || 'medium',
-    startDate: document.getElementById('startDate')?.value || '',
-    dueDate: document.getElementById('dueDate')?.value || '',
-    progress: parseInt(document.getElementById('progress')?.value) || 0
+    start_date: document.getElementById('startDate')?.value || null,
+    due_date: document.getElementById('dueDate')?.value || null,
+    progress: parseInt(document.getElementById('progress')?.value) || 0,
+    updated_at: new Date().toISOString()
   };
-  saveData();
+  const { error } = await sb.from('tickets').update(data).eq('id', editingTicketId);
+  if (error) return alert(error.message);
   closeTaskModal();
-  renderCurrent();
+  loadData();
 }
 
-function deleteCurrent() {
+async function deleteCurrent() {
   if (confirm('本当に削除しますか？\n（子タスクがある場合、子タスクの親設定は解除されます）')) {
-    tickets.forEach(t => {
-      if (t.parentId === editingTicketId) t.parentId = null;
-    });
-    tickets = tickets.filter(t => t.id !== editingTicketId);
-    saveData();
+    await sb.from('tickets').update({ parent_id: null }).eq('parent_id', editingTicketId);
+    const { error } = await sb.from('tickets').delete().eq('id', editingTicketId);
+    if (error) return alert(error.message);
     closeTaskModal();
-    renderCurrent();
+    loadData();
   }
 }
 
@@ -837,22 +909,7 @@ function renderSettings() {
     </div>
     <div class="settings-section">
       <h3>データ管理</h3>
-      <button class="secondary" onclick="exportData()">全データをエクスポート</button>
-      <input type="file" id="importFileSettings" accept=".json" style="display:none" onchange="importData(event)">
-      <button class="secondary" onclick="document.getElementById('importFileSettings').click()">全データをインポート</button>
-    </div>
-    <div class="settings-section">
-      <h3>データ同期（選択イベント）</h3>
-      <p style="font-size:13px; color:#555; margin-top:0;">選択中のイベントのデータをエクスポート／インポートして差分同期します。</p>
-      <div style="margin-bottom:12px;">
-        対象イベント:
-        <select id="syncProjectSelect" onchange="changeSyncProject()" style="min-width:180px;">
-          ${projects.map(p => `<option value="${p.id}" ${p.id==settingsProjectId?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
-        </select>
-      </div>
-      <button class="secondary" onclick="exportProjectData()">このイベントをエクスポート</button>
-      <input type="file" id="syncImportFile" accept=".json" style="display:none" onchange="importProjectData(event)">
-      <button class="secondary" onclick="document.getElementById('syncImportFile').click()">このイベントのデータをインポート（差分確認）</button>
+      <p style="font-size:13px;color:#555;">データはSupabaseで管理されています。</p>
     </div>
     <div class="settings-section">
       <h3>イベント一覧</h3>`;
@@ -869,29 +926,32 @@ function changeSettingsProject() {
   renderSettings();
 }
 
-function changeSyncProject() {
-  settingsProjectId = parseInt(document.getElementById('syncProjectSelect').value);
-  renderSettings();
-}
-
-function addAssignee() {
+async function addAssignee() {
   const name = document.getElementById('newAssignee').value.trim();
   if (!name) return;
   const proj = projects.find(p => p.id == settingsProjectId);
   if (!proj) return;
-  if (!proj.assignees) proj.assignees = [];
-  if (!proj.assignees.includes(name)) proj.assignees.push(name);
-  saveData();
-  renderSettings();
+  const newAssignees = [...(proj.assignees || [])];
+  if (!newAssignees.includes(name)) newAssignees.push(name);
+  const { error } = await sb
+    .from('projects')
+    .update({ assignees: newAssignees, updated_at: new Date().toISOString() })
+    .eq('id', settingsProjectId);
+  if (error) return alert(error.message);
+  document.getElementById('newAssignee').value = '';
+  loadData();
 }
 
-function removeAssignee(name) {
+async function removeAssignee(name) {
   const proj = projects.find(p => p.id == settingsProjectId);
-  if (proj && proj.assignees) {
-    proj.assignees = proj.assignees.filter(a => a !== name);
-    saveData();
-    renderSettings();
-  }
+  if (!proj) return;
+  const newAssignees = (proj.assignees || []).filter(a => a !== name);
+  const { error } = await sb
+    .from('projects')
+    .update({ assignees: newAssignees, updated_at: new Date().toISOString() })
+    .eq('id', settingsProjectId);
+  if (error) return alert(error.message);
+  loadData();
 }
 
 function openProjectModal() {
@@ -904,244 +964,20 @@ function closeProjectModal() {
   const modal = document.getElementById('projectModal');
   if (modal) modal.style.display = 'none'; 
 }
-function saveProject(e) {
+async function saveProject(e) {
   e.preventDefault();
   const name = document.getElementById('projectName').value.trim();
   if (!name) return;
-  const newId = nextProjectId++;
-  projects.push({ id: newId, name, assignees: [], themeColor: '#1b5e20', memo: '' });
-  currentProjectId = newId;
-  settingsProjectId = newId;
-  saveData();
-  updateProjectSelect();
-  applyThemeColor();
+  const { data, error } = await sb
+    .from('projects')
+    .insert([{ name, assignees: [], theme_color: '#1b5e20', memo: '' }])
+    .select()
+    .single();
+  if (error) return alert(error.message);
+  currentProjectId = data.id;
+  settingsProjectId = data.id;
   closeProjectModal();
-  renderHome();
-}
-
-function exportData() {
-  const blob = new Blob([JSON.stringify({ projects, tickets, nextProjectId, nextId, currentProjectId }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'gumTask-backup.json';
-  a.click();
-}
-
-function exportProjectData() {
-  const proj = projects.find(p => p.id == settingsProjectId);
-  if (!proj) {
-    alert('イベントが選択されていません');
-    return;
-  }
-  const projTickets = tickets.filter(t => t.projectId == settingsProjectId).map(t => ({...t}));
-  const data = {
-    type: 'project-sync',
-    project: {
-      id: proj.id,
-      name: proj.name,
-      assignees: proj.assignees || [],
-      themeColor: proj.themeColor || '#1b5e20',
-      memo: proj.memo || ''
-    },
-    tickets: projTickets
-  };
-  const jsonStr = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  const safeName = (proj.name || 'event').replace(/[\\/:*?"<>|]/g, '_');
-  a.download = `gumTask-${safeName}-sync.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(a.href);
-}
-
-function importData(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (Array.isArray(data.projects) && Array.isArray(data.tickets)) {
-        projects = data.projects;
-        tickets = data.tickets;
-        tickets.forEach(t => {
-          if (t.assignee && !t.assignees) t.assignees = t.assignee ? [t.assignee] : [];
-          if (!t.assignees) t.assignees = [];
-        });
-        nextProjectId = data.nextProjectId || nextProjectId;
-        nextId = data.nextId || nextId;
-        currentProjectId = data.currentProjectId || (projects[0]?.id || 0);
-        settingsProjectId = currentProjectId;
-        saveData();
-        updateProjectSelect();
-        applyThemeColor();
-        renderCurrent();
-        alert('インポートしました');
-      } else {
-        alert('全データ用のファイルではありません');
-      }
-    } catch (err) {
-      alert('ファイルの形式が正しくありません\n' + err.message);
-    }
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-}
-
-function importProjectData(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      const text = (ev.target.result || '').trim();
-      if (!text) {
-        alert('ファイルが空です');
-        return;
-      }
-      const data = JSON.parse(text);
-      if (data.type !== 'project-sync' || !data.project || !Array.isArray(data.tickets)) {
-        alert('プロジェクト同期用ファイルではありません');
-        return;
-      }
-      showDiffModal(data);
-    } catch (err) {
-      alert('ファイルの形式が正しくありません\n詳細: ' + err.message);
-    }
-  };
-  reader.readAsText(file, 'UTF-8');
-  e.target.value = '';
-}
-
-function showDiffModal(imported) {
-  const currentProj = projects.find(p => p.id == settingsProjectId);
-  const currentTickets = tickets.filter(t => t.projectId == settingsProjectId);
-  const importedProj = imported.project;
-  const importedTickets = imported.tickets;
-
-  pendingDiffs = [];
-  let html = '';
-
-  if (currentProj) {
-    if (currentProj.name !== importedProj.name) {
-      pendingDiffs.push({ type: 'project', field: 'name', old: currentProj.name, new: importedProj.name, key: 'proj-name' });
-      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-name" checked> イベント名: 「${escapeHtml(currentProj.name)}」 → 「${escapeHtml(importedProj.name)}」</label></div>`;
-    }
-    if ((currentProj.memo || '') !== (importedProj.memo || '')) {
-      pendingDiffs.push({ type: 'project', field: 'memo', old: currentProj.memo, new: importedProj.memo, key: 'proj-memo' });
-      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-memo" checked> メモを更新</label></div>`;
-    }
-    if ((currentProj.themeColor || '#1b5e20') !== (importedProj.themeColor || '#1b5e20')) {
-      pendingDiffs.push({ type: 'project', field: 'themeColor', old: currentProj.themeColor, new: importedProj.themeColor, key: 'proj-color' });
-      html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="proj-color" checked> テーマカラーを更新</label></div>`;
-    }
-    const currAssignees = new Set(currentProj.assignees || []);
-    const impAssignees = new Set(importedProj.assignees || []);
-    impAssignees.forEach(a => {
-      if (!currAssignees.has(a)) {
-        pendingDiffs.push({ type: 'assignee-add', value: a, key: `assignee-add-${a}` });
-        html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="assignee-add-${a}" checked> 担当者を追加: ${escapeHtml(a)}</label></div>`;
-      }
-    });
-    currAssignees.forEach(a => {
-      if (!impAssignees.has(a)) {
-        pendingDiffs.push({ type: 'assignee-remove', value: a, key: `assignee-remove-${a}` });
-        html += `<div class="diff-item diff-delete"><label><input type="checkbox" data-key="assignee-remove-${a}"> 担当者を削除: ${escapeHtml(a)}</label></div>`;
-      }
-    });
-  }
-
-  const currMap = new Map(currentTickets.map(t => [t.id, t]));
-  const impMap = new Map(importedTickets.map(t => [t.id, t]));
-
-  importedTickets.forEach(imp => {
-    const curr = currMap.get(imp.id);
-    if (!curr) {
-      pendingDiffs.push({ type: 'ticket-add', ticket: imp, key: `ticket-add-${imp.id}` });
-      html += `<div class="diff-item diff-add"><label><input type="checkbox" data-key="ticket-add-${imp.id}" checked> タスク追加: #${imp.id} ${escapeHtml(imp.title)}</label></div>`;
-    } else {
-      const changes = [];
-      ['title','description','status','priority','startDate','dueDate','progress','parentId'].forEach(f => {
-        if (String(curr[f] || '') !== String(imp[f] || '')) changes.push(f);
-      });
-      if (JSON.stringify(curr.assignees || []) !== JSON.stringify(imp.assignees || [])) changes.push('assignees');
-      if (changes.length > 0) {
-        pendingDiffs.push({ type: 'ticket-modify', id: imp.id, ticket: imp, key: `ticket-mod-${imp.id}` });
-        html += `<div class="diff-item diff-modify"><label><input type="checkbox" data-key="ticket-mod-${imp.id}" checked> タスク更新: #${imp.id} ${escapeHtml(imp.title)}（${changes.join(', ')}）</label></div>`;
-      }
-    }
-  });
-
-  currentTickets.forEach(curr => {
-    if (!impMap.has(curr.id)) {
-      pendingDiffs.push({ type: 'ticket-delete', id: curr.id, key: `ticket-del-${curr.id}` });
-      html += `<div class="diff-item diff-delete"><label><input type="checkbox" data-key="ticket-del-${curr.id}"> タスク削除: #${curr.id} ${escapeHtml(curr.title)}</label></div>`;
-    }
-  });
-
-  if (!html) html = '<p>差分はありません</p>';
-
-  const diffContent = document.getElementById('diffContent');
-  const diffModal = document.getElementById('diffModal');
-  if (diffContent && diffModal) {
-    diffContent.innerHTML = html;
-    diffModal.style.display = 'block';
-  } else {
-    alert('差分表示用の要素が見つかりません。ページを再読み込みしてください。');
-  }
-}
-
-function closeDiffModal() {
-  const modal = document.getElementById('diffModal');
-  if (modal) modal.style.display = 'none';
-  pendingDiffs = [];
-}
-
-function applySelectedDiffs() {
-  const checked = new Set();
-  document.querySelectorAll('#diffContent input[type="checkbox"]:checked').forEach(cb => {
-    checked.add(cb.dataset.key);
-  });
-
-  const proj = projects.find(p => p.id == settingsProjectId);
-  if (!proj) return;
-
-  pendingDiffs.forEach(diff => {
-    if (!checked.has(diff.key)) return;
-    if (diff.type === 'project') {
-      proj[diff.field] = diff.new;
-    } else if (diff.type === 'assignee-add') {
-      if (!proj.assignees) proj.assignees = [];
-      if (!proj.assignees.includes(diff.value)) proj.assignees.push(diff.value);
-    } else if (diff.type === 'assignee-remove') {
-      proj.assignees = (proj.assignees || []).filter(a => a !== diff.value);
-    } else if (diff.type === 'ticket-add') {
-      const newTicket = { ...diff.ticket, projectId: settingsProjectId };
-      if (!newTicket.assignees) newTicket.assignees = [];
-      if (!tickets.some(t => t.id === newTicket.id)) {
-        tickets.push(newTicket);
-        if (newTicket.id >= nextId) nextId = newTicket.id + 1;
-      }
-    } else if (diff.type === 'ticket-modify') {
-      const idx = tickets.findIndex(t => t.id === diff.id);
-      if (idx !== -1) {
-        const updated = { ...tickets[idx], ...diff.ticket, projectId: settingsProjectId };
-        if (!updated.assignees) updated.assignees = [];
-        tickets[idx] = updated;
-      }
-    } else if (diff.type === 'ticket-delete') {
-      tickets = tickets.filter(t => t.id !== diff.id);
-    }
-  });
-
-  saveData();
-  closeDiffModal();
-  alert('選択した変更を反映しました');
-  renderSettings();
-  if (['list', 'gantt', 'board', 'home'].includes(currentView)) renderCurrent();
+  loadData();
 }
 
 function escapeHtml(str) {
@@ -1211,36 +1047,35 @@ function clearBulkTable() {
   for (let i = 0; i < 5; i++) addBulkRow();
 }
 
-function saveBulkTickets() {
+async function saveBulkTickets() {
   const rows = document.querySelectorAll('#bulkTableBody tr');
-  let added = 0;
+  const inserts = [];
   rows.forEach(tr => {
     const title = tr.querySelector('.bulk-title')?.value.trim();
     if (!title) return;
     const assignee = tr.querySelector('.bulk-assignee')?.value || '';
-    const data = {
+    inserts.push({
       title,
       priority: tr.querySelector('.bulk-priority')?.value || 'medium',
       assignees: assignee ? [assignee] : [],
-      startDate: tr.querySelector('.bulk-start')?.value || '',
-      dueDate: tr.querySelector('.bulk-due')?.value || '',
-      parentId: tr.querySelector('.bulk-parent')?.value ? parseInt(tr.querySelector('.bulk-parent').value) : null,
+      start_date: tr.querySelector('.bulk-start')?.value || null,
+      due_date: tr.querySelector('.bulk-due')?.value || null,
+      parent_id: tr.querySelector('.bulk-parent')?.value ? parseInt(tr.querySelector('.bulk-parent').value) : null,
       status: 'todo',
       progress: 0,
       description: '',
-      projectId: currentProjectId
-    };
-    tickets.push({ id: nextId++, ...data, createdAt: new Date().toISOString() });
-    added++;
+      project_id: currentProjectId
+    });
   });
-  if (added > 0) {
-    saveData();
-    closeBulkModal();
-    alert(`${added}件のタスクを登録しました`);
-    renderCurrent();
-  } else {
+  if (inserts.length === 0) {
     alert('登録するタスクがありません');
+    return;
   }
+  const { error } = await sb.from('tickets').insert(inserts);
+  if (error) return alert(error.message);
+  closeBulkModal();
+  alert(`${inserts.length}件のタスクを登録しました`);
+  loadData();
 }
 
 document.addEventListener('paste', function(e) {
@@ -1274,9 +1109,7 @@ document.addEventListener('paste', function(e) {
 
 // 初期化
 document.getElementById('sidebar')?.classList.toggle('collapsed', sidebarCollapsed);
-updateProjectSelect();
-applyThemeColor();
-renderCurrent();
+loadData().then(() => subscribeRealtime());
 
 const projectModal = document.getElementById('projectModal');
 if (projectModal) projectModal.onclick = function(e) { if (e.target === this) closeProjectModal(); };
