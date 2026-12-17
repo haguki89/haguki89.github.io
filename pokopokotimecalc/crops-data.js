@@ -31,7 +31,7 @@ const CROPS = [
   { name: "ねぎ", unlockLv: 30, baseTime: 180, basePrice: 80, minYield: 3, maxYield: 5, seedCost: 40, type: "畑", harvestExp: null },
   { name: "アスパラガス", unlockLv: 50, baseTime: 960, basePrice: 2200, minYield: 1, maxYield: 1, seedCost: 275, type: "畑", harvestExp: null },
   { name: "ブロッコリー", unlockLv: 55, baseTime: 240, basePrice: 360, minYield: 1, maxYield: 1, seedCost: 100, type: "畑", harvestExp: null },
-  { name: "だいこん", unlockLv: 60, baseTime: 390, basePrice: 1000, minYield: 2, maxYield: 2, seedCost: 125, type: "畑", harvestExp: null },
+  { name: "だいこん", unlockLv: 60, baseTime: 390, basePrice: 1000, minYield: 1, maxYield: 1, seedCost: 125, type: "畑", harvestExp: null },
   { name: "にんにく", unlockLv: 70, baseTime: 720, basePrice: 2100, minYield: 1, maxYield: 1, seedCost: 250, type: "畑", harvestExp: null },
   { name: "しいたけ", unlockLv: 40, baseTime: 300, basePrice: 100, minYield: 5, maxYield: 6, seedCost: 1000, type: "きのこごや", harvestExp: null },
   { name: "バジル", unlockLv: 52, baseTime: 120, basePrice: 60, minYield: 5, maxYield: 6, seedCost: 60, type: "はっぱのかだん", harvestExp: null },
