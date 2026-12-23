@@ -64,7 +64,7 @@ const SEED_EFFECTS = [
   { timeMult: 0.5, priceMult: 2.0, yieldBonus: 2,    timeText: "-50%",    priceText: "+100%",   yieldText: "必ず+2" },
   { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "-60%",    priceText: "+150%",   yieldText: "必ず+4" },
   { timeMult: 0.4, priceMult: 3.0, yieldBonus: 4,    timeText: "-60%",    priceText: "+200%",   yieldText: "必ず+4" }, 
-  { timeMult: 0.35, priceMult: 4.0, yieldBonus: 7,    timeText: "-65%",    priceText: "+300%",   yieldText: "必ず+4" }
+  { timeMult: 0.35, priceMult: 4.0, yieldBonus: 7,    timeText: "-65%",    priceText: "+300%",   yieldText: "必ず+7" }
 ];
 
 const SEED_EFFECTS_LEAF = [
@@ -74,7 +74,7 @@ const SEED_EFFECTS_LEAF = [
 ];
 
 // crops.html 表示用
-const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({
+const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({w
   lv: i + 1,
   time: e.timeText,
   price: e.priceText,
