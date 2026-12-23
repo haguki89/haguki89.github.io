@@ -33,7 +33,7 @@ const CROPS = [
   { name: "ブロッコリー", unlockLv: 55, baseTime: 240, basePrice: 360, minYield: 1, maxYield: 1, seedCost: 100, type: "畑", harvestExp: null },
   { name: "だいこん", unlockLv: 60, baseTime: 390, basePrice: 1000, minYield: 1, maxYield: 1, seedCost: 125, type: "畑", harvestExp: 112 },
   { name: "にんにく", unlockLv: 70, baseTime: 720, basePrice: 2100, minYield: 1, maxYield: 1, seedCost: 250, type: "畑", harvestExp: null },
-  { name: "しいたけ", unlockLv: 40, baseTime: 300, basePrice: 100, minYield: 5, maxYield: 6, seedCost: 1000, type: "きのこごや", harvestExp: 30 },
+  { name: "しいたけ", unlockLv: 40, baseTime: 300, basePrice: 100, minYield: 5, maxYield: 6, seedCost: 1000, type: "きのこごや", harvestExp: null },
   { name: "バジル", unlockLv: 52, baseTime: 120, basePrice: 60, minYield: 5, maxYield: 6, seedCost: 60, type: "はっぱのかだん", harvestExp: null },
   { name: "大葉", unlockLv: 55, baseTime: 120, basePrice: 50, minYield: 6, maxYield: 8, seedCost: 60, type: "はっぱのかだん", harvestExp: null },
   { name: "ミント", unlockLv: 58, baseTime: 120, basePrice: 55, minYield: 6, maxYield: 8, seedCost: 75, type: "はっぱのかだん", harvestExp: null },
@@ -55,16 +55,16 @@ const WATERING = [
 ];
 
 const SEED_EFFECTS = [
-  { timeMult: 1.0, priceMult: 1.0, yieldBonus: 0,    timeText: "効果なし", priceText: "効果なし", yieldText: "なし" },
-  { timeMult: 0.9, priceMult: 1.0, yieldBonus: 0,    timeText: "-10%",    priceText: "効果なし", yieldText: "なし" },
-  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0,    timeText: "-10%", priceText: "+20%",    yieldText: "なし" },
-  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0.25, timeText: "-10%", priceText: "+20%", yieldText: "25%の確率で+1（期待値+0.25）" },
-  { timeMult: 0.8, priceMult: 1.4, yieldBonus: 0.25, timeText: "-20%",    priceText: "+40%",    yieldText: "25%の確率で+1（期待値+0.25）" },
-  { timeMult: 0.7, priceMult: 1.6, yieldBonus: 0.25, timeText: "-30%",    priceText: "+60%",    yieldText: "25%の確率で+1（期待値+0.25）" },
-  { timeMult: 0.5, priceMult: 2.0, yieldBonus: 2,    timeText: "-50%",    priceText: "+100%",   yieldText: "必ず+2" },
-  { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "-60%",    priceText: "+150%",   yieldText: "必ず+4" },
-  { timeMult: 0.4, priceMult: 3.0, yieldBonus: 4,    timeText: "-60%",    priceText: "+200%",   yieldText: "必ず+4" }, 
-  { timeMult: 0.35, priceMult: 4.0, yieldBonus: 7,    timeText: "-65%",    priceText: "+300%",   yieldText: "必ず+7" }
+  { timeMult: 1.0, priceMult: 1.0, yieldBonus: 0,    timeText: "効果なし", priceText: "効果なし", yieldText: "なし" ,expText: "なし" },
+  { timeMult: 0.9, priceMult: 1.0, yieldBonus: 0,    timeText: "-10%",    priceText: "効果なし", yieldText: "なし" ,expText: "なし" },
+  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0,    timeText: "-10%", priceText: "+20%",    yieldText: "なし" ,expText: "なし" },
+  { timeMult: 0.9, priceMult: 1.2, yieldBonus: 0.25, timeText: "-10%", priceText: "+20%", yieldText: "25%の確率で+1（期待値+0.25）" ,expText: "なし" },
+  { timeMult: 0.8, priceMult: 1.4, yieldBonus: 0.25, timeText: "-20%",    priceText: "+40%",    yieldText: "25%の確率で+1（期待値+0.25）" ,expText: "なし" },
+  { timeMult: 0.7, priceMult: 1.6, yieldBonus: 0.25, timeText: "-30%",    priceText: "+60%",    yieldText: "25%の確率で+1（期待値+0.25）" ,expText: "なし" },
+  { timeMult: 0.5, priceMult: 2.0, yieldBonus: 2,    timeText: "-50%",    priceText: "+100%",   yieldText: "必ず+2" ,expText: "なし" },
+  { timeMult: 0.4, priceMult: 2.5, yieldBonus: 4,    timeText: "-60%",    priceText: "+150%",   yieldText: "必ず+4" ,expText: "なし" },
+  { timeMult: 0.4, priceMult: 3.0, yieldBonus: 4,    timeText: "-60%",    priceText: "+200%",   yieldText: "必ず+4" ,expText: "+100%" }, 
+  { timeMult: 0.35, priceMult: 4.0, yieldBonus: 7,    timeText: "-65%",    priceText: "+300%",   yieldText: "必ず+7" ,expText: "+200%" }
 ];
 
 const SEED_EFFECTS_LEAF = [
@@ -74,11 +74,12 @@ const SEED_EFFECTS_LEAF = [
 ];
 
 // crops.html 表示用
-const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({w
+const SEED_LEVELS = SEED_EFFECTS.map((e, i) => ({
   lv: i + 1,
   time: e.timeText,
   price: e.priceText,
-  yield: e.yieldText
+  yield: e.yieldText,
+  exp: e.expText
 }));
 
 // crops.html 表示用
