@@ -51,7 +51,7 @@ const WATERING = [
   { duration: 25, extra: 4/3, effect: "3秒に4秒減", speed: "2.33倍" },
   { duration: 30, extra: 2,   effect: "2秒に4秒減", speed: "3.00倍" },
   { duration: 40, extra: 2.5, effect: "2秒に5秒減", speed: "3.50倍" },
-  { duration: 40, extra: 2.5, effect: "2秒に5秒減", speed: "3.50倍" }
+  { duration: 45, extra: 2.6, effect: "2秒に6秒減", speed: "3.67倍" }
 ];
 
 const SEED_EFFECTS = [
