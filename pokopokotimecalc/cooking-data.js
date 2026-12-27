@@ -48,7 +48,7 @@ const COOKING = [
   { method: "焼き網", name: "ねぎま", unlockLv: 30, price: 410, cookExp: 41, mealExp: 41, time: 5, ingredients: "ねぎ×2、肉×1、塩×1", cost: 0 },
   { method: "焼き網", name: "焼きいも", unlockLv: 35, price: 440, cookExp: 44, mealExp: 44, time: 5, ingredients: "さつまいも×2", cost: 0 },
   { method: "焼き網", name: "しいたけのバター焼き", unlockLv: 40, price: 610, cookExp: 61, mealExp: 61, time: 5, ingredients: "しいたけ×3、バター×1、塩×1", cost: 0 },
-  { method: "焼き網", name: "焼きアスパラガス", unlockLv: 50, price: 2070, cookExp: 2070, mealExp: 2070, time: 6.5, ingredients: "アスパラガス×1、塩×1", cost: 0 },
+  { method: "焼き網", name: "焼きアスパラガス", unlockLv: 50, price: 207, cookExp: 207, mealExp: 2070, time: 6.5, ingredients: "アスパラガス×1、塩×1", cost: 0 },
   { method: "焼き網", name: "にんにくのホイル焼き", unlockLv: 70, price: 7240, cookExp: 400, mealExp: 400, time: 5, ingredients: "にんにく×2、バター×1、塩×1", cost: 0 },
   { method: "焼き網", name: "かつおのたたき", unlockLv: 80, price: 15750, cookExp: 794, mealExp: 794, time: 10, ingredients: "たまねぎ×1、塩×1、カツオ×1", cost: 0 },
   { method: "フライパン", name: "目玉焼き", unlockLv: 3, price: 75, cookExp: 6, mealExp: 6, time: 2, ingredients: "卵×1、塩×1", cost: 0 },
